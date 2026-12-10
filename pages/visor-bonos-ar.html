@@ -409,6 +409,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // Tasa en %: si no hay valor, solo la raya (no "—%")
     const tasaPct = (v, d=2) => (v==null||!isFinite(v)) ? '—' : fmt(v*100, d) + '%';
+    const PROXIMO_PERIODO = '2027-12-10';   // empieza el próximo período presidencial
 
     // Genera fechas semestrales 9-ene/9-jul entre from y to (inclusive)
     function semis(from, to) {
@@ -750,6 +751,8 @@
         : b.tpl === '2029'
         ? `Bono del canje 2020 con cupón fijo de 1% anual; amortiza en 10 cuotas semestrales, ${ley}.`
         : `Bono del canje 2020 con cupón step-up (la tasa sube por escalones en fechas fijas) y amortizable, ${ley}.`;
+      // Bonos del Tesoro que terminan de pagar antes del 10/12/2027 (AO27): el mercado los separa de los que vencen después
+      const antesDelCambio = b.kind === 'bullet' && b.maturity < PROXIMO_PERIODO && isoLocal(liq) < PROXIMO_PERIODO;
       const esquema = b.kind === 'bullet' ? 'cupón fijo y capital al vencimiento'
         : b.kind === 'bopreal' ? 'cupón fijo, emisor BCRA' + (amortizaBop ? ', con amortizaciones' : ', capital al vencimiento')
         : b.tpl === '2029' ? 'cupón fijo de 1% + amortizaciones' : 'cupones step-up + amortizaciones';
@@ -763,6 +766,7 @@
           ${stat('Var. del día', b.pct!=null?(b.pct>0?'+':'')+fmt(b.pct)+'%':'—', b.pct>0?'#4ade9a':b.pct<0?'#ff6b6b':null)}
         </div>
         ${b.ytm < 0 ? `<p style="font-size:0.78rem;color:var(--text-muted);margin-top:1rem;line-height:1.5">Cotiza por encima de lo que le queda por pagar hasta el vencimiento, así que la TIR al vencimiento sale negativa. ${b.kind==='bopreal'?'En el BOPREAL Serie 1 puede pasar por la opción de rescate anticipado: esa opción tiene valor y la TIR al vencimiento no la mide.':''}</p>` : ''}
+        ${antesDelCambio ? `<p style="font-size:0.78rem;color:var(--text-muted);margin-top:1rem;line-height:1.5">Termina de pagar el ${fechaAR(b.maturity)}, antes de que empiece el próximo período presidencial (${fechaAR(PROXIMO_PERIODO)}). Los bonos del Tesoro que vencen después rinden bastante más: el mercado pide una tasa más alta por los pagos que caen en el período siguiente. Por eso la TIR de este bono queda muy por debajo del resto de la curva.</p>` : ''}
         <p style="font-size:0.78rem;color:var(--text-subtle);margin-top:1rem;line-height:1.5">${isFinite(b.mod) ? `Si la TIR de ${b.sym} sube 1 punto, su precio caería aprox. <strong style="color:#ff6b6b">${fmt(b.mod)}%</strong> (modified duration). ` : ''}${descripcion}</p>
 
         <div style="margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid var(--border)">
