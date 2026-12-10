@@ -405,6 +405,7 @@
     // Años desde la liquidación hasta d ('AAAA-MM-DD' o una fecha local)
     const yrs = d => dias(liq, typeof d === 'string' ? diaLocal(d) : d) / 365.25;
     const fmt = (n, d=2) => (n==null||!isFinite(n)) ? '—' : Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // Tasa en %: si no hay valor, solo la raya (no "—%")
     const tasaPct = (v, d=2) => (v==null||!isFinite(v)) ? '—' : fmt(v*100, d) + '%';
 
@@ -735,6 +736,21 @@
     window.__showBond = function(sym) {
       const b = bonds.find(x=>x.sym===sym); if(!b) return;
       const el = document.getElementById('bond-detail');
+      // Qué tipo de bono es: el AL29/GD29 del canje paga cupón fijo; los demás del canje, step-up
+      const tasaTxt = c => (c * 100).toFixed(2).replace('.00', '').replace('.', ',') + '%';
+      const cadaCuanto = f => (f === 12 ? 'todos los meses' : f === 2 ? 'cada seis meses' : f === 4 ? 'cada tres meses' : f === 1 ? 'una vez por año' : f + ' veces por año');
+      const ley = b.law.includes('Arg') ? 'bajo ley argentina (más riesgo legal, más TIR)' : 'bajo ley Nueva York (más protección, menos TIR)';
+      const amortizaBop = b.amortList && b.amortList.length > 1;
+      const descripcion = b.kind === 'bullet'
+        ? `<strong style="color:#ffa857">${esc((b.name || 'BONTE').split(' ')[0])}</strong> — cupón fijo de ${tasaTxt(b.coupon)} anual en dólares, que paga ${cadaCuanto(b.freq)}; el capital se devuelve entero al vencimiento (no amortiza).`
+        : b.kind === 'bopreal'
+        ? `<strong style="color:#bba7e8">BOPREAL</strong> — lo emite el <strong>BCRA</strong>, no el Tesoro: es otro riesgo de crédito. Cupón fijo de ${tasaTxt(b.coupon)} anual, semestral, en dólares${amortizaBop ? `, amortiza en ${b.amortList.length} cuotas` : ', bullet (capital íntegro al vencimiento)'}. Las clases de una misma serie tienen flujos idénticos y sólo se diferencian por la opción de rescate anticipado.`
+        : b.tpl === '2029'
+        ? `Bono del canje 2020 con cupón fijo de 1% anual; amortiza en 10 cuotas semestrales, ${ley}.`
+        : `Bono del canje 2020 con cupón step-up (la tasa sube por escalones en fechas fijas) y amortizable, ${ley}.`;
+      const esquema = b.kind === 'bullet' ? 'cupón fijo y capital al vencimiento'
+        : b.kind === 'bopreal' ? 'cupón fijo, emisor BCRA' + (amortizaBop ? ', con amortizaciones' : ', capital al vencimiento')
+        : b.tpl === '2029' ? 'cupón fijo de 1% + amortizaciones' : 'cupones step-up + amortizaciones';
       el.innerHTML = `<div class="chart-wrap" style="border-color:rgba(74,222,154,0.3)">
         <h3>${b.sym} · ${b.name} <span class="badge-law ${lawClass(b.law)}">${b.law}</span></h3>
         <p class="ch-sub">Vencimiento ${b.maturity} · precio USD ${b.price!=null?'$'+fmt(b.price):'—'}${b.bid?` (bid ${fmt(b.bid)} / ask ${fmt(b.ask)})`:''}</p>
@@ -745,7 +761,7 @@
           ${stat('Var. del día', b.pct!=null?(b.pct>0?'+':'')+fmt(b.pct)+'%':'—', b.pct>0?'#4ade9a':b.pct<0?'#ff6b6b':null)}
         </div>
         ${b.ytm < 0 ? `<p style="font-size:0.78rem;color:var(--text-muted);margin-top:1rem;line-height:1.5">Cotiza por encima de lo que le queda por pagar hasta el vencimiento, así que la TIR al vencimiento sale negativa. ${b.kind==='bopreal'?'En el BOPREAL Serie 1 puede pasar por la opción de rescate anticipado: esa opción tiene valor y la TIR al vencimiento no la mide.':''}</p>` : ''}
-        <p style="font-size:0.78rem;color:var(--text-subtle);margin-top:1rem;line-height:1.5">${isFinite(b.mod) ? `Si la TIR de ${b.sym} sube 1 punto, su precio caería aprox. <strong style="color:#ff6b6b">${fmt(b.mod)}%</strong> (modified duration). ` : ''}${b.kind==='bullet'?`<strong style="color:#ffa857">BONTE</strong> — cupón fijo ${(b.coupon*100).toFixed(2).replace('.00','')}% en dólares, capital íntegro al vencimiento (no amortiza).`:b.kind==='bopreal'?`<strong style="color:#bba7e8">BOPREAL</strong> — lo emite el <strong>BCRA</strong>, no el Tesoro: es otro riesgo de crédito. Cupón ${(b.coupon*100).toFixed(2).replace('.00','')}% anual semestral en dólares${b.amortList&&b.amortList.length>1?`, amortiza en ${b.amortList.length} cuotas`:', bullet (capital íntegro al vencimiento)'}. Las clases de una misma serie tienen flujos idénticos y sólo se diferencian por la opción de rescate anticipado.`:`Bono del canje 2020 (step-up amortizable) ${b.law.includes('Arg')?'bajo ley argentina (más riesgo legal, más TIR)':'bajo ley Nueva York (más protección, menos TIR)'}.`}</p>
+        <p style="font-size:0.78rem;color:var(--text-subtle);margin-top:1rem;line-height:1.5">${isFinite(b.mod) ? `Si la TIR de ${b.sym} sube 1 punto, su precio caería aprox. <strong style="color:#ff6b6b">${fmt(b.mod)}%</strong> (modified duration). ` : ''}${descripcion}</p>
 
         <div style="margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid var(--border)">
           <p style="font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-subtle);margin:0 0 0.75rem">💵 Simulador de flujo de fondos</p>
@@ -755,7 +771,7 @@
           </div>
           <div id="cf-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0.6rem;margin-bottom:1rem"></div>
           <div style="overflow-x:auto"><table class="ladder-table" id="cf-table"></table></div>
-          <p style="font-size:0.72rem;color:var(--text-subtle);margin-top:0.6rem;line-height:1.5">Flujos calculados sobre el esquema oficial del bono (cupones step-up + amortizaciones). Asume que cobrás todo hasta el vencimiento (sin reinversión de cupones ni default). Precio y comisión afectan los nominales que comprás.</p>
+          <p style="font-size:0.72rem;color:var(--text-subtle);margin-top:0.6rem;line-height:1.5">Flujos calculados sobre el esquema oficial del bono (${esquema}). Asume que cobrás todo hasta el vencimiento (sin reinversión de cupones ni default). Precio y comisión afectan los nominales que comprás.</p>
         </div>
       </div>`;
       const rows = cashflowRows(b);
