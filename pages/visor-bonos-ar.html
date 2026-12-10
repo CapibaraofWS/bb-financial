@@ -88,8 +88,8 @@
     .fb-cond .fb-que{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));}
     .fb-mas summary{cursor:pointer;font-size:0.84rem;color:var(--accent);padding:0.5rem 0;min-height:36px;}
     /* Ladder: vista simple por defecto; "Ver todo" suma puntas, variación y Macaulay. En el celular la primera columna queda fija */
-    #ladder:not(.completa) .lt-extra{display:none;}
-    @media(max-width:700px){#ladder th:first-child,#ladder td:first-child{position:sticky;left:0;z-index:1;background:var(--bg-card);box-shadow:1px 0 0 var(--border);}}
+    #ladder:not(.completa) .lt-extra,#pesos-table:not(.completa) .lt-extra{display:none;}
+    @media(max-width:700px){#ladder th:first-child,#ladder td:first-child,#pesos-table th:first-child,#pesos-table td:first-child{position:sticky;left:0;z-index:1;background:var(--bg-card);box-shadow:1px 0 0 var(--border);}}
     .badge-law{display:inline-block;font-family:var(--font-mono);font-size:0.58rem;padding:0.1rem 0.4rem;border-radius:10px;letter-spacing:0.05em;}
     .badge-arg{background:rgba(96,165,250,0.12);color:#60a5fa;}
     .badge-ny{background:rgba(74,222,154,0.12);color:#4ade9a;}
@@ -260,9 +260,11 @@
         <div class="chart-wrap">
           <h3>Curva en pesos — LECAP y BONCAP (tasa fija)</h3>
           <p class="ch-sub" id="pesos-sub">Cargando…</p>
+          <div class="pa-seg" id="pesos-tasa" role="group" aria-label="Qué tasa mostrar en el gráfico" style="margin:0 0 0.8rem"><button type="button" data-v="tem" aria-pressed="true">TEM</button><button type="button" data-v="tna" aria-pressed="false">TNA</button><button type="button" data-v="tea" aria-pressed="false">TEA</button></div>
           <div class="chart-canvas-wrap"><canvas id="pesos-chart"></canvas></div>
+          <p style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-subtle);line-height:1.6;margin:0.7rem 0 0">TEM = (pago / precio)^(30,4 / días) − 1, con meses de 30,4 días · TNA = rendimiento directo × 365 / días · TEA = (pago / precio)^(365 / días) − 1 · días desde la liquidación (T+1)</p>
           <div style="background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,0.18);border-radius:8px;padding:0.85rem 1.1rem;margin-top:1rem;font-size:0.8rem;color:var(--text-muted);line-height:1.6">
-            <strong style="color:#60a5fa">Cómo se calcula.</strong> Las LECAP y BONCAP son <strong>cero cupón capitalizables</strong>: no pagan renta, pagan un único monto al vencimiento. Comparamos el <strong>precio de mercado</strong> del día contra ese <strong>pago final</strong> (fijado en las condiciones de emisión), contando los días desde la liquidación (el día hábil siguiente a la operación), y de ahí sale la tasa: <code>TEM = (pago/precio)^(30,4/días) − 1</code>, <code>TEA = (pago/precio)^(365/días) − 1</code> y <code>TNA = (pago/precio − 1) × 365/días</code> (tasa simple: el rendimiento del plazo llevado a un año, sin capitalizar). Son tasas <strong>nominales</strong>: en pesos fijos, sin ajuste por inflación. Los <strong>puntos huecos</strong> son letras con poca liquidez: en los últimos días hábiles operaron menos del 5% de lo que opera una letra típica de la curva, así que su precio puede no ser representativo.
+            <strong style="color:#60a5fa">Cómo se calcula.</strong> Las LECAP y BONCAP son <strong>cero cupón capitalizables</strong>: no pagan renta, pagan un único monto al vencimiento. Comparamos el <strong>precio de mercado</strong> del día contra ese <strong>pago final</strong> (fijado en las condiciones de emisión), contando los días desde la liquidación (el día hábil siguiente a la operación), y de ahí salen las tasas. La <strong>TEM</strong> es la que más se usa para comparar letras; la TNA es tasa simple (el rendimiento del plazo llevado a un año, sin capitalizar) y la TEA supone reinvertir a la misma tasa. Son tasas <strong>nominales</strong>: en pesos fijos, sin ajuste por inflación. Los <strong>puntos huecos</strong> son letras con poca liquidez: en los últimos días hábiles operaron menos del 5% de lo que opera una letra típica de la curva, así que su precio puede no ser representativo.
           </div>
         </div>
 
@@ -279,10 +281,13 @@
         </div>
 
         <div class="chart-wrap">
-          <h3>Detalle</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:0.4rem 1rem;align-items:center;justify-content:space-between;margin-bottom:0.6rem">
+            <h3 style="margin:0">Detalle</h3>
+            <label class="cv-check"><input type="checkbox" id="pesos-todo"> Ver todo (pago al vencimiento, TNA y TEA)</label>
+          </div>
           <div style="overflow-x:auto">
             <table class="ladder-table" id="pesos-table">
-              <thead><tr><th>Letra/Bono</th><th>Vence</th><th data-gl="dias">Días</th><th>Precio</th><th data-gl="pagoVto">Pago al vto</th><th data-gl="tem">TEM</th><th data-gl="tna">TNA</th><th data-gl="tea">TEA</th><th data-gl="operado">Operado por día</th></tr></thead>
+              <thead><tr><th>Letra/Bono</th><th>Vence</th><th data-gl="dias">Días</th><th>Precio</th><th class="lt-extra" data-gl="pagoVto">Pago al vto</th><th data-gl="tem">TEM</th><th class="lt-extra" data-gl="tna">TNA</th><th class="lt-extra" data-gl="tea">TEA</th><th data-gl="operado">Operado por día</th></tr></thead>
               <tbody><tr><td colspan="9" class="loading-cell">Cargando…</td></tr></tbody>
             </table>
           </div>
@@ -1049,8 +1054,8 @@
       <p style="font-family:var(--font-display);font-size:1.3rem;color:${color||'var(--text)'}">${val}</p></div>`; }
 
     // ===== PESOS: curva LECAP/BONCAP + tasa real vs REM =====
-    let pesosChart = null, pesosLoaded = false;
-    const pct = (x, d=1) => (x==null || !isFinite(x)) ? '—' : (x*100).toFixed(d)+'%';
+    let pesosChart = null, pesosLoaded = false, dibujarPesos = null;
+    const pct = (x, d=1) => (x==null || !isFinite(x)) ? '—' : fmt(x*100, d)+'%';   // con coma decimal
     const M = x => Math.round(x / 1e6).toLocaleString('es-AR');   // millones de pesos
 
     async function loadPesos() {
@@ -1075,37 +1080,40 @@
       const hora = data.asOf ? new Date(data.asOf).toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}) : '';
       sub.textContent = `${list.length} instrumentos · ${data.source}` + (data.vivo ? ` · precios de la rueda del ${rueda}, a las ${hora} h` : (asOf ? ' · precios de cierre, actualizados el ' + asOf : ''));
 
-      // --- Gráfico: TEA y TNA por meses al vencimiento ---
-      const ctx = document.getElementById('pesos-chart').getContext('2d');
-      if (pesosChart) pesosChart.destroy();
-      pesosChart = new Chart(ctx, {
-        type:'scatter',
-        data:{ datasets:[
-          // Las letras con poca liquidez van con el punto hueco
-          { label:'TEA (efectiva anual)', data:list.map(b=>({x:b.dtm/30.4, y:b.tir*100, sym:b.sym, poca:b.pocaLiquidez})), backgroundColor:'#4ade9a', pointBackgroundColor:list.map(b=>b.pocaLiquidez?'#11141a':'#4ade9a'), borderColor:'#4ade9a', showLine:true, pointRadius:6, pointHoverRadius:8, pointBorderWidth:2, tension:0.2 },
-          { label:'TNA (nominal anual)',  data:list.map(b=>({x:b.dtm/30.4, y:b.tna*100, sym:b.sym, poca:b.pocaLiquidez})), backgroundColor:'#60a5fa', pointBackgroundColor:list.map(b=>b.pocaLiquidez?'#11141a':'#60a5fa'), borderColor:'#60a5fa', showLine:true, pointRadius:5, pointHoverRadius:7, pointBorderWidth:2, tension:0.2, borderDash:[5,4] },
-        ]},
-        options:{
-          maintainAspectRatio:false,
-          layout:{padding:{right:padRight(), top:10}},
-          plugins:{
-            legend:{labels:{color:'#7a8599',font:{family:'DM Mono',size:11}}},
-            tooltip:{callbacks:{label:c=>`${c.raw.sym}: ${c.raw.y.toFixed(1)}% · ${c.raw.x.toFixed(1)} meses${c.raw.poca ? ' · poca liquidez' : ''}`}}
+      // --- Gráfico: una sola tasa por vez (TEM por defecto; TNA o TEA con el selector) ---
+      const MEDIDAS = { tem: ['TEM (efectiva mensual)', b => b.tem], tna: ['TNA (nominal anual)', b => b.tna], tea: ['TEA (efectiva anual)', b => b.tir] };
+      dibujarPesos = k => {
+        const [nombre, valor] = MEDIDAS[k] || MEDIDAS.tem;
+        const ctx = document.getElementById('pesos-chart').getContext('2d');
+        if (pesosChart) pesosChart.destroy();
+        pesosChart = new Chart(ctx, {
+          type:'scatter',
+          data:{ datasets:[
+            // Las letras con poca liquidez van con el punto hueco
+            { label:nombre, data:list.map(b=>({x:b.dtm/30.4, y:valor(b)*100, sym:b.sym, poca:b.pocaLiquidez, tem:b.tem, tna:b.tna, tea:b.tir})), backgroundColor:'#4ade9a', pointBackgroundColor:list.map(b=>b.pocaLiquidez?'#11141a':'#4ade9a'), borderColor:'#4ade9a', showLine:true, pointRadius:6, pointHoverRadius:8, pointBorderWidth:2, tension:0.2 },
+          ]},
+          options:{
+            maintainAspectRatio:false,
+            layout:{padding:{right:padRight(), top:10}},
+            plugins:{
+              legend:{display:false},
+              tooltip:{callbacks:{label:c=>`${c.raw.sym}: TEM ${pct(c.raw.tem, 2)} · TNA ${pct(c.raw.tna)} · TEA ${pct(c.raw.tea)} · ${c.raw.x.toFixed(1)} meses${c.raw.poca ? ' · poca liquidez' : ''}`}}
+            },
+            scales:{
+              x:{title:{display:true,text:'Meses al vencimiento',color:'#7a8599',font:{family:'DM Mono',size:11}},ticks:{color:'#7a8599',font:{family:'DM Mono',size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+              y:{title:{display:true,text:nombre + ' (%)',color:'#7a8599',font:{family:'DM Mono',size:11}},ticks:{color:'#7a8599',font:{family:'DM Mono',size:10},callback:v=>(k==='tem'?Number(v).toFixed(1):v)+'%'},grid:{color:'rgba(255,255,255,0.04)'}}
+            }
           },
-          scales:{
-            x:{title:{display:true,text:'Meses al vencimiento',color:'#7a8599',font:{family:'DM Mono',size:11}},ticks:{color:'#7a8599',font:{family:'DM Mono',size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
-            y:{title:{display:true,text:'Tasa anual (%)',color:'#7a8599',font:{family:'DM Mono',size:11}},ticks:{color:'#7a8599',font:{family:'DM Mono',size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}}
-          }
-        },
-        // Etiquetamos sólo la serie TEA para no duplicar el símbolo en cada punto
-        plugins:[{ id:'lbl', afterDatasetsDraw(ch){ const {ctx}=ch; ctx.save(); ctx.font='9px DM Mono'; ctx.fillStyle='#e8edf5';
-          const meta=ch.getDatasetMeta(0); if(meta) meta.data.forEach((pt,i)=>{
-            const d=ch.data.datasets[0].data[i]; if(!d) return;
-            const w=ctx.measureText(d.sym).width;
-            const x=(pt.x+6+w > ch.width-4) ? pt.x-6-w : pt.x+6;
-            ctx.fillText(d.sym, x, pt.y-7);
-          }); ctx.restore(); } }]
-      });
+          plugins:[{ id:'lbl', afterDatasetsDraw(ch){ const {ctx}=ch; ctx.save(); ctx.font='9px DM Mono'; ctx.fillStyle='#e8edf5';
+            const meta=ch.getDatasetMeta(0); if(meta) meta.data.forEach((pt,i)=>{
+              const d=ch.data.datasets[0].data[i]; if(!d) return;
+              const w=ctx.measureText(d.sym).width;
+              const x=(pt.x+6+w > ch.width-4) ? pt.x-6-w : pt.x+6;
+              ctx.fillText(d.sym, x, pt.y-7);
+            }); ctx.restore(); } }]
+        });
+      };
+      dibujarPesos((document.querySelector('#pesos-tasa [aria-pressed="true"]') || {}).dataset?.v || 'tem');
 
       // --- Tasa real implícita: (1+TEA)/(1+REM) − 1 ---
       // El REM es una expectativa a 12 meses, así que sólo tiene sentido compararlo
@@ -1144,7 +1152,7 @@
             <p style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-subtle);margin-top:0.35rem">en ${meses} meses · equivale a ${sg(anual)} anual</p>
           </div>
           <p style="flex:1;min-width:260px;font-size:0.86rem;color:var(--text-muted);line-height:1.65;margin:0">
-            El <strong style="color:var(--accent)">${ref.sym}</strong> vence en ${meses} meses y rinde <strong>${pct(ref.tir)}</strong> anual en pesos.
+            El <strong style="color:var(--accent)">${ref.sym}</strong> vence en ${meses} meses y rinde <strong>${pct(ref.tem, 2)}</strong> por mes en pesos (${pct(ref.tir)} efectivo anual).
             Los economistas del <strong>REM</strong> esperan <strong>${pct(rem)}</strong> de inflación para los próximos 12 meses.
             Si aciertan, en esos ${meses} meses la letra ${gana ? `<strong style="color:${color}">le gana a la inflación por ${pct(alVto)}</strong>` : `<strong style="color:${color}">queda ${pct(Math.abs(alVto))} debajo de la inflación</strong>`}.${rango}
           </p>
@@ -1176,13 +1184,13 @@
       // --- Tabla de detalle ---
       document.querySelector('#pesos-table tbody').innerHTML = list.map(b => `
         <tr><td class="lt-sym">${b.sym}${b.pocaLiquidez ? ' <span class="lt-poca" title="En los últimos días hábiles operó menos del 5% de lo que opera una letra típica de la curva: su precio puede no ser representativo.">poca liquidez</span>' : ''}</td>
-        <td>${b.vencimiento}</td>
+        <td>${fechaAR(b.vencimiento)}</td>
         <td>${b.dtm}</td>
         <td>$${fmt(b.price, 2)}${data.vivo && b.precio === 'cierre' ? '<span title="Sin precio de esta rueda: es el cierre anterior" style="color:var(--text-subtle)">*</span>' : ''}</td>
-        <td>$${fmt(b.vpv, 2)}</td>
-        <td>${pct(b.tem, 2)}</td>
-        <td>${pct(b.tna)}</td>
-        <td class="lt-ytm">${pct(b.tir)}</td>
+        <td class="lt-extra">$${fmt(b.vpv, 2)}</td>
+        <td class="lt-ytm" title="TNA ${pct(b.tna)} · TEA ${pct(b.tir)}">${pct(b.tem, 2)}</td>
+        <td class="lt-extra">${pct(b.tna)}</td>
+        <td class="lt-extra">${pct(b.tir)}</td>
         <td>${b.volumen > 0 ? '$' + M(b.volumen) + ' M' : '—'}</td></tr>`).join('');
     }
 
@@ -1196,6 +1204,16 @@
       if (t.dataset.tab==='pesos') { loadPesos().then(()=>{ if(pesosChart) pesosChart.resize(); }); }
       if (t.dataset.tab==='cer') { loadCer().then(()=>{ if(cerChart) cerChart.resize(); }); }
     }));
+    // Selector de tasa del gráfico de pesos
+    document.querySelectorAll('#pesos-tasa button').forEach(bt => bt.addEventListener('click', () => {
+      document.querySelectorAll('#pesos-tasa button').forEach(x => x.setAttribute('aria-pressed', String(x === bt)));
+      if (dibujarPesos) dibujarPesos(bt.dataset.v);
+    }));
+    // Vista simple o completa de la tabla de pesos, igual que el ladder
+    const todoP = document.getElementById('pesos-todo'), CLAVE_TODO_P = 'bb-bonos-pesos-completa';
+    try { todoP.checked = localStorage.getItem(CLAVE_TODO_P) === '1'; } catch (e) {}
+    document.getElementById('pesos-table').classList.toggle('completa', todoP.checked);
+    todoP.addEventListener('change', () => { document.getElementById('pesos-table').classList.toggle('completa', todoP.checked); try { localStorage.setItem(CLAVE_TODO_P, todoP.checked ? '1' : '0'); } catch (e) {} });
     // Vista simple o completa del ladder: la elección queda guardada en el navegador
     const todo = document.getElementById('ladder-todo'), CLAVE_TODO = 'bb-bonos-ladder-completa';
     try { todo.checked = localStorage.getItem(CLAVE_TODO) === '1'; } catch (e) {}
