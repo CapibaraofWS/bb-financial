@@ -234,6 +234,12 @@
         <div id="bond-detail"></div>
 
         <div class="chart-wrap">
+          <h3>Cuánto pide el mercado de más</h3>
+          <p class="ch-sub">Diferencia de TIR entre la ley argentina y la de Nueva York, y entre cada Global y el Tesoro de EE.UU. con la misma duration.</p>
+          <div id="spreads-block"><p class="loading-cell">Calculando…</p></div>
+        </div>
+
+        <div class="chart-wrap">
           <h3>Cuándo paga cada bono</h3>
           <p class="ch-sub">El próximo pago de cada bono, cada 100 dólares nominales. "Sobre el precio" dice qué parte de lo que cuesta hoy el bono vuelve en ese pago. Si la fecha cae en un día no hábil, el pago pasa al día hábil siguiente.</p>
           <div style="overflow-x:auto">
@@ -619,6 +625,58 @@
       renderScatter();
       renderLadder();
       renderPagos();
+      renderSpreads();
+    }
+
+    // ===== Spreads: ley argentina contra Nueva York, y cada Global contra el Tesoro de EE.UU. =====
+    // FRED publica los rendimientos del Tesoro en convención semestral (bond-equivalent): se pasan a tasa efectiva anual,
+    // la misma convención que la TIR de acá, y se interpolan por duration modificada (la de un bono a la par de ese plazo).
+    // Los plazos que habilita /api/fred (DGS3, DGS7 y DGS20 no están en su lista): alcanzan para las durations de los Globales
+    const PLAZOS_UST = [['DGS1', 1], ['DGS2', 2], ['DGS5', 5], ['DGS10', 10], ['DGS30', 30]];
+    function durModPar(y, anios) {   // bono a la par con cupón = y, pagos semestrales
+      let P = 0, mac = 0;
+      for (const f of window.BondMath.bulletSchedule(100, y, 2, anios)) { const v = f.cf * Math.pow(1 + y / 2, -2 * f.t); P += v; mac += f.t * v; }
+      return mac / P / (1 + y / 2);
+    }
+    async function renderSpreads() {
+      const el = document.getElementById('spreads-block'); if (!el) return;
+      const porSym = Object.fromEntries(bonds.map(b => [b.sym, b]));
+      const pb = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 10000)).toLocaleString('es-AR') + ' pb';
+      const pares = [['2029', 'AL29', 'GD29'], ['2030', 'AL30', 'GD30'], ['2035', 'AL35', 'GD35'], ['2038', 'AE38', 'GD38'], ['2041', 'AL41', 'GD41'], ['2046', null, 'GD46']];
+      let curva = null, fechaUST = '';
+      try {
+        const r = await fetch('/api/fred?series_ids=' + PLAZOS_UST.map(p => p[0]).join(',') + '&limit=5');
+        const j = r.ok ? await r.json() : null;
+        if (j) {
+          curva = PLAZOS_UST.map(([id, anios]) => {
+            const o = (j[id]?.observations || []).find(x => x.value !== '.' && isFinite(parseFloat(x.value)));
+            if (!o) return null;
+            const y = parseFloat(o.value) / 100; if (!fechaUST || o.date > fechaUST) fechaUST = o.date;
+            return { dur: durModPar(y, anios), tasa: Math.pow(1 + y / 2, 2) - 1 };
+          }).filter(Boolean);
+          if (curva.length < 3) curva = null;
+        }
+      } catch (e) { curva = null; }
+      const ustA = d => {   // rendimiento del Tesoro a la duration d (interpolación lineal; fuera del rango, el extremo)
+        if (d <= curva[0].dur) return curva[0].tasa;
+        for (let i = 1; i < curva.length; i++) if (d <= curva[i].dur) { const a = curva[i - 1], b = curva[i]; return a.tasa + (b.tasa - a.tasa) * (d - a.dur) / (b.dur - a.dur); }
+        return curva[curva.length - 1].tasa;
+      };
+      const ok = b => b && isFinite(b.ytm) && b.ytm >= 0;
+      const leyes = [], usts = [];
+      const filas = pares.map(([anio, al, gd]) => {
+        const A = porSym[al], G = porSym[gd];
+        const ley = ok(A) && ok(G) ? A.ytm - G.ytm : null;
+        const ust = curva && ok(G) && isFinite(G.mod) ? G.ytm - ustA(G.mod) : null;
+        if (ley != null) leyes.push(ley); if (ust != null) usts.push(ust);
+        return `<tr><td class="lt-sym">${anio}</td><td>${ley != null ? `${al} − ${gd}: <strong style="color:var(--text)">${pb(ley)}</strong>` : '—'}</td><td>${ust != null ? `${gd}: <strong style="color:var(--text)">${pb(ust)}</strong>` : '—'}</td></tr>`;
+      }).join('');
+      const sinMas = v => pb(v).replace('+', ''), num = v => sinMas(v).replace(' pb', '');
+      const rango = L => L.length ? (Math.min(...L) === Math.max(...L) ? sinMas(L[0]) : `entre ${num(Math.min(...L))} y ${sinMas(Math.max(...L))}`) : null;
+      const rLey = rango(leyes), rUst = rango(usts);
+      el.innerHTML = `<div style="overflow-x:auto"><table class="ladder-table"><thead><tr><th style="text-align:left">Vencimiento</th><th style="text-align:left">Ley argentina contra Nueva York${window.BBGlosario ? BBGlosario.boton('spreadLey') : ''}</th><th style="text-align:left">Global contra el Tesoro de EE.UU.${window.BBGlosario ? BBGlosario.boton('spreadUST') : ''}</th></tr></thead><tbody>${filas}</tbody></table></div>
+        <p class="fb-nota">${rLey ? `<strong>Ley:</strong> el mercado pide ${rLey} más por la ley argentina, según el vencimiento. ` : ''}${rUst ? `<strong>Contra el Tesoro de EE.UU.:</strong> el riesgo país de cada Global está ${rUst.startsWith('entre') ? rUst : 'en ' + rUst}.` : 'No se pudieron traer los rendimientos del Tesoro de EE.UU.; el spread contra el Tesoro aparece cuando vuelvan.'}</p>
+        <p style="font-size:0.74rem;color:var(--text-subtle);margin:0.5rem 0 0;line-height:1.55">100 pb = 1 punto de TIR. El Tesoro se toma de FRED${fechaUST ? ` (cierre del ${fechaAR(fechaUST)})` : ''}, pasado a tasa efectiva anual e interpolado a la duration modificada de cada Global. Sin BOPREAL ni bonos con TIR negativa.</p>`;
     }
 
     // Próximo pago de cada bono, cada 100 nominales: las fechas más cercanas primero
