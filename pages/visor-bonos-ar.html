@@ -312,10 +312,11 @@
           <h3>Bonos CER, uno por uno</h3>
           <div style="overflow-x:auto">
             <table class="ladder-table" id="cer-table">
-              <thead><tr><th style="text-align:left">Bono</th><th>Vence</th><th data-gl="dias">Días</th><th>Precio</th><th data-gl="real">Tasa real anual</th><th data-gl="fijaPlazo">Tasa fija al mismo plazo</th><th data-gl="breakeven">Inflación implícita por mes</th></tr></thead>
+              <thead><tr><th style="text-align:left">Bono</th><th>Vence</th><th data-gl="dias">Días</th><th>Precio</th><th data-gl="real">Tasa real anual</th><th data-gl="fijaPlazo">Tasa fija al mismo plazo</th><th data-gl="breakeven">Inflación implícita (de equilibrio)</th></tr></thead>
               <tbody><tr><td colspan="7" class="loading-cell">Cargando…</td></tr></tbody>
             </table>
           </div>
+          <p class="fb-nota"><strong>Inflación de equilibrio:</strong> la inflación con la que el bono CER y una LECAP o BONCAP del mismo plazo terminan pagando lo mismo. Si la inflación que se publique queda arriba, el CER habría rendido más; si queda abajo, la tasa fija. Solo cuenta la inflación que todavía no se conoce, y el dato anual repite la mensual doce meses. Es lo que descuentan los precios de hoy, no un pronóstico.</p>
         </div>
         <div class="chart-wrap">
           <h3>Dólar linked</h3>
@@ -710,7 +711,7 @@
       const vto = f => f.split('-').reverse().join('/'), hoy = D.mayorista && D.mayorista.valor, pesos = v => '$' + Math.round(v).toLocaleString('es-AR');
       const dia = new Date(new Date(D.asOf).getTime() - 3 * 36e5).toISOString().slice(0, 10).split('-').reverse().join('/');
       sub.textContent = 'Tasa real anual de cada bono cero cupón ajustado por inflación. Precios del ' + dia + '.';
-      document.querySelector('#cer-table tbody').innerHTML = D.cer.map(b => `<tr><td class="lt-sym">${b.sym}${b.auto ? ' *' : ''}</td><td>${vto(b.vence)}</td><td>${b.dias}</td><td>$${fmt(b.precio)}</td><td class="lt-ytm">${p(b.real)}</td><td>${p(b.fija, 1)}</td><td>${p(b.mensual)}</td></tr>`).join('');
+      document.querySelector('#cer-table tbody').innerHTML = D.cer.map(b => `<tr><td class="lt-sym">${b.sym}${b.auto ? ' *' : ''}</td><td>${vto(b.vence)}</td><td>${b.dias}</td><td>$${fmt(b.precio)}</td><td class="lt-ytm">${p(b.real)}</td><td>${p(b.fija, 1)}</td><td${b.hasta ? ` title="Inflación que todavía no se conoce, hasta ${esc(b.hasta)}"` : ''}>${p(b.mensual)}${isFinite(b.mensual) ? `<br><small style="color:var(--text-subtle);font-size:0.68rem">${p(Math.pow(1 + b.mensual, 12) - 1, 1)} por año</small>` : ''}</td></tr>`).join('');
       document.querySelector('#dl-table tbody').innerHTML = (D.dolar || []).length ? D.dolar.map(b => `<tr><td class="lt-sym">${b.sym}</td><td>${vto(b.vence)}</td><td>${b.dias}</td><td>${pesos(b.precio)}</td><td>${p(b.fija, 1)}</td><td class="lt-ytm">${pesos(b.dolar)}</td><td>${hoy ? (b.dolar > hoy ? '+' : '') + fmt((b.dolar / hoy - 1) * 100) + '%' : '—'}</td></tr>`).join('') : '<tr><td colspan="7" class="loading-cell">No hay letras con operaciones suficientes en la rueda.</td></tr>';
       if (typeof Chart === 'undefined') return;
       cerChart = new Chart(document.getElementById('cer-chart'), { type: 'line', data: { labels: D.cer.map(b => b.sym), datasets: [{ label: 'Tasa real anual', data: D.cer.map(b => b.real * 100), borderColor: '#60a5fa', backgroundColor: '#60a5fa', borderWidth: 2, pointRadius: 4, tension: 0.2 }] },
