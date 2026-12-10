@@ -812,26 +812,26 @@
     // ===== SCATTER: YTM vs DURATION =====
     // Para Treasuries (cupón = yield, par = 100): Modified Duration. Para TIPS lo mismo en yield real.
     let scatterChart = null;
+    // Las series DGS de FRED son rendimientos "bond-equivalent": tasa semestral × 2. Un bono a la par con cupón = yield
+    // se descuenta con (1 + y/2)^(2t), así el precio da 100 y la modificada es Macaulay / (1 + y/2).
+    // T-Bills (menos de un año): un solo pago al vencimiento con la misma convención.
+    function flujosTreasury(b, yDec) {
+      return b.plazoAnios < 1 ? [{ t: b.plazoAnios, cf: 100 * Math.pow(1 + yDec / 2, 2 * b.plazoAnios) }] : BondMath.bulletSchedule(100, yDec, 2, b.plazoAnios);
+    }
+    function metricasSemestrales(sched, yDec) {
+      const desc = t => Math.pow(1 + yDec / 2, -2 * t);
+      let P = 0, mac = 0, conv = 0;
+      for (const f of sched) { const v = f.cf * desc(f.t); P += v; mac += f.t * v; conv += f.cf * f.t * (f.t + 0.5) * desc(f.t); }
+      mac /= P;
+      return { P, dMac: mac, dMod: mac / (1 + yDec / 2), conv: conv / (P * Math.pow(1 + yDec / 2, 2)) };
+    }
     function computeBondMetrics(yieldsObj, list, isTIPS) {
       const out = [];
       for (const b of list) {
         const y = yieldsObj[b.id]?.value;
         if (!Number.isFinite(y)) continue;
-        const yDec = y / 100;
-        let sched, dMod;
-        if (b.plazoAnios < 1) {
-          // Zero-coupon
-          sched = [{ t: b.plazoAnios, cf: 100 * Math.pow(1 + Math.max(yDec, 0.0001), b.plazoAnios) }];
-          const tir = BondMath.ytmFromSchedule(100, sched);
-          const dMac = BondMath.macaulayDuration(100, sched, tir);
-          dMod = BondMath.modifiedDuration(dMac, tir, 1);
-        } else {
-          sched = BondMath.bulletSchedule(100, Math.max(yDec, 0.0001), 2, b.plazoAnios);
-          const tir = BondMath.ytmFromSchedule(100, sched);
-          if (!Number.isFinite(tir)) continue;
-          const dMac = BondMath.macaulayDuration(100, sched, tir);
-          dMod = BondMath.modifiedDuration(dMac, tir, 1);
-        }
+        const yDec = Math.max(y / 100, 0.0001);
+        const { dMod } = metricasSemestrales(flujosTreasury(b, yDec), yDec);
         if (!Number.isFinite(dMod)) continue;
         out.push({ x: dMod, y, label: b.label, isTIPS: !!isTIPS });
       }
@@ -933,25 +933,14 @@
 
       const bonds = ids.map(id => BONDS.treasuries.find(b => b.id === id)).filter(Boolean);
 
-      // Calcular métricas. T-Bills (plazo < 1Y) son zero-coupon (un solo flujo).
-      // T-Notes / T-Bonds (>= 1Y) son bullet semestrales con cupón = yield (par).
+      // Calcular métricas con la convención semestral de FRED. T-Bills (plazo < 1Y): un solo pago.
+      // T-Notes / T-Bonds (>= 1Y): bullet semestral con cupón = yield (a la par).
       const metrics = bonds.map(b => {
         const y = state.yields[b.id]?.value;
         if (!Number.isFinite(y) || y <= 0) return { b, ok: false };
-        const yDec = y / 100;
-        let sched;
-        if (b.plazoAnios < 1) {
-          // Zero-coupon: un único flujo al vencimiento. Precio=100, flujo = 100*(1+y)^t para que TIR = y.
-          sched = [{ t: b.plazoAnios, cf: 100 * Math.pow(1 + yDec, b.plazoAnios) }];
-        } else {
-          sched = BondMath.bulletSchedule(100, yDec, 2, b.plazoAnios);
-        }
-        const tir = BondMath.ytmFromSchedule(100, sched);
-        if (!Number.isFinite(tir)) return { b, ok: false };
-        const dMac = BondMath.macaulayDuration(100, sched, tir);
-        const dMod = BondMath.modifiedDuration(dMac, tir, 1);
-        const conv = BondMath.convexity(100, sched, tir);
-        return { b, ok: true, y, tir, dMac, dMod, conv, isZC: b.plazoAnios < 1 };
+        const yDec = y / 100, m = metricasSemestrales(flujosTreasury(b, yDec), yDec);
+        if (!Number.isFinite(m.dMod)) return { b, ok: false };
+        return { b, ok: true, y, dMac: m.dMac, dMod: m.dMod, conv: m.conv, isZC: b.plazoAnios < 1 };
       });
 
       // Tabla
@@ -969,7 +958,6 @@
       const rows = [
         { label: 'Yield actual (FRED)', fn: m => m.ok ? m.y.toFixed(2) + '%' : '—' },
         { label: 'Plazo (años)',        fn: m => m.b.plazoAnios.toFixed(2) },
-        { label: 'TIR calculada',       fn: m => m.ok ? (m.tir * 100).toFixed(2) + '%' : '—' },
         { label: 'Duration Macaulay',   fn: m => m.ok ? m.dMac.toFixed(2) + ' años' : '—' },
         { label: 'Modified Duration',   fn: m => m.ok ? m.dMod.toFixed(2) : '—' },
         { label: 'Convexidad',          fn: m => m.ok ? m.conv.toFixed(2) : '—' },
