@@ -30,10 +30,10 @@
   // P = precio sucio (lo que se paga hoy)
   // Devuelve y anual (compounding continuo discretizado por t).
   // Resuelve con bisección: robusto, sin derivadas.
+  // La TIR puede ser negativa: un bono que cotiza por encima de la suma de lo que le queda por pagar
+  // (por ejemplo, por una opción de rescate anticipado) rinde menos que cero si se lo tiene hasta el vencimiento.
   function ytmFromSchedule(P, schedule) {
     if (!isFiniteNum(P) || P <= 0 || !Array.isArray(schedule) || schedule.length === 0) return NaN;
-    const sumCF = schedule.reduce((s, f) => s + (isFiniteNum(f.cf) ? f.cf : 0), 0);
-    if (sumCF <= P) return NaN; // si la suma de flujos no supera el precio, no hay TIR positiva
 
     function npv(y) {
       let v = 0;
@@ -41,7 +41,7 @@
       return v - P;
     }
 
-    let lo = -0.5, hi = 5.0;
+    let lo = -0.99, hi = 5.0;
     let fLo = npv(lo), fHi = npv(hi);
     if (!isFiniteNum(fLo) || !isFiniteNum(fHi)) return NaN;
     if (fLo * fHi > 0) {
@@ -176,6 +176,10 @@
 
     // Test 8: spread 10% vs 4% → 600 bps
     ok('spreadBps(0.10, 0.04) = 600', spreadBps(0.10, 0.04), 600, 1e-6);
+
+    // Test 9: TIR negativa. Zero-coupon de 100 a 1 año comprado a 105 → y = 100/105 − 1 ≈ −4,76%
+    const y9 = ytmFromSchedule(105, [{ t: 1, cf: 100 }]);
+    ok('ZC 100 a P=105, 1 año → y≈−4,76%', y9, 100 / 105 - 1, 1e-6);
 
     const allPass = results.every(r => r.pass);
     if (typeof console !== 'undefined') {

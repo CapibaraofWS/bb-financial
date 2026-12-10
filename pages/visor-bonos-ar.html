@@ -390,7 +390,7 @@
   <script src="../js/sanitize.js?v=1"></script>
   <script src="../js/main.js?v=56"></script>
   <script src="../js/esqueletos.js?v=2" defer></script>
-  <script src="../js/bond-math.js?v=2"></script>
+  <script src="../js/bond-math.js?v=3"></script>
   <script src="../js/curvas.js?v=2"></script>
   <script src="../js/ticker.js?v=7"></script>
   <script>
@@ -398,6 +398,8 @@
     const today = new Date();
     const yrs = d => (new Date(d) - today) / (365.25 * 86400000);
     const fmt = (n, d=2) => (n==null||!isFinite(n)) ? '—' : Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    // Tasa en %: si no hay valor, solo la raya (no "—%")
+    const tasaPct = (v, d=2) => (v==null||!isFinite(v)) ? '—' : fmt(v*100, d) + '%';
 
     // Genera fechas semestrales 9-ene/9-jul entre from y to (inclusive)
     function semis(from, to) {
@@ -577,7 +579,7 @@
         const sch = b.kind === 'canje' ? buildSchedule(tpls[b.tpl]) : b.kind === 'bullet' ? buildBulletSchedule(b) : buildBopSchedule(b);
         const ant = isFinite(b.pct) && b.price > 0 ? metrics(b.price / (1 + b.pct / 100), sch).ytm : null;
         return { sym: b.chartLabel || b.sym, nombre: b.name, vence: b.maturity, precio: b.price, variacion: b.pct, tasa: b.ytm, tasaAnt: ant, dur: b.mod, operado: (prices[b.sym]?.volume || 0) * (b.price || 0) / 100 };
-      }).filter(b => isFinite(b.tasa) && isFinite(b.dur));
+      }).filter(b => isFinite(b.tasa) && b.tasa >= 0 && isFinite(b.dur));   // con TIR negativa deformaría la curva ajustada
       window.dispatchEvent(new Event('bb:usd'));
 
       renderScatter();
@@ -620,7 +622,9 @@
     }
 
     function renderScatter() {
-      const valid = bonds.filter(b => isFinite(b.ytm) && isFinite(b.mac));
+      // Con TIR negativa (cotiza por encima de lo que le queda por pagar) no se dibuja: aplastaría el gráfico. Queda en la tabla
+      const negativos = bonds.filter(b => isFinite(b.ytm) && b.ytm < 0);
+      const valid = bonds.filter(b => isFinite(b.ytm) && b.ytm >= 0 && isFinite(b.mac));
       const sub = document.getElementById('scatter-sub');
       if (!valid.length) { sub.textContent = 'Sin datos de precio disponibles.'; return; }
       sub.textContent = `${valid.length} bonos · TIR anual (USD) vs duration de Macaulay · regresión cuadrática sobre el canje`;
@@ -635,9 +639,11 @@
         bopValid.forEach(b => { (porSerie[b.serie] = porSerie[b.serie] || []).push(b.sym); });
         const detalle = Object.entries(porSerie)
           .map(([s, syms]) => `<strong>Serie ${s.replace('S','')}</strong> = ${syms.join(', ')}`).join('; ');
-        nota.innerHTML = bopValid.length > bopEnChart.length
+        nota.innerHTML = (bopValid.length > bopEnChart.length
           ? `En la tabla vas a ver <strong>${bopValid.length} BOPREAL</strong> pero en el gráfico hay <strong>${bopEnChart.length} rombos</strong>, uno por serie. No falta ninguno: ${detalle}. Las clases de una misma serie tienen <strong>exactamente el mismo flujo de fondos</strong> y sólo se diferencian por la opción de rescate anticipado, así que caerían todas en el mismo punto. Graficamos la clase más operada de cada serie y el resto queda en el ladder de abajo.`
-          : '';
+          : '') + (negativos.length
+          ? ` <strong>${negativos.map(b => b.sym).join(', ')}</strong> no ${negativos.length > 1 ? 'aparecen' : 'aparece'} en el gráfico: ${negativos.length > 1 ? 'cotizan' : 'cotiza'} por encima de lo que le queda por pagar y la TIR al vencimiento da negativa. ${negativos.length > 1 ? 'Están' : 'Está'} en la tabla.`
+          : '');
       }
 
       const pts = valid.map(b => ({ x: b.mac, y: b.ytm*100, sym: b.chartLabel || b.sym, law: b.law, kind: b.kind, chart: b.chart }));
@@ -700,8 +706,8 @@
     function renderLadder() {
       const tbody = document.querySelector('#ladder tbody');
       const sorted = [...bonds].sort((a,b)=>{
-        const va=a[sortKey], vb=b[sortKey];
-        if (va==null) return 1; if (vb==null) return -1;
+        const va=a[sortKey], vb=b[sortKey], nada = v => v==null || (typeof v==='number' && !isFinite(v));
+        if (nada(va)) return 1; if (nada(vb)) return -1;
         if (typeof va === 'string') return sortDir*va.localeCompare(vb);
         return sortDir*(va-vb);
       });
@@ -712,7 +718,7 @@
           <td>${b.maturity}</td>
           <td>${b.price!=null?'$'+fmt(b.price):'—'}</td>
           <td class="${b.pct>0?'lt-ytm':''}" style="${b.pct<0?'color:#ff6b6b':''}">${b.pct!=null?(b.pct>0?'+':'')+fmt(b.pct)+'%':'—'}</td>
-          <td class="lt-ytm">${b.ytm!=null?fmt(b.ytm*100)+'%':'—'}</td>
+          <td class="lt-ytm">${tasaPct(b.ytm)}</td>
           <td>${fmt(b.mac)}</td>
           <td>${fmt(b.mod)}</td>
         </tr>`).join('');
@@ -725,12 +731,13 @@
         <h3>${b.sym} · ${b.name} <span class="badge-law ${lawClass(b.law)}">${b.law}</span></h3>
         <p class="ch-sub">Vencimiento ${b.maturity} · precio USD ${b.price!=null?'$'+fmt(b.price):'—'}${b.bid?` (bid ${fmt(b.bid)} / ask ${fmt(b.ask)})`:''}</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.75rem">
-          ${stat('TIR (USD)', b.ytm!=null?fmt(b.ytm*100)+'%':'—','#4ade9a')}
+          ${stat('TIR (USD)', tasaPct(b.ytm), b.ytm < 0 ? '#ff6b6b' : '#4ade9a')}
           ${stat('Macaulay Dur', fmt(b.mac)+' años')}
           ${stat('Modified Dur', fmt(b.mod))}
           ${stat('Var. del día', b.pct!=null?(b.pct>0?'+':'')+fmt(b.pct)+'%':'—', b.pct>0?'#4ade9a':b.pct<0?'#ff6b6b':null)}
         </div>
-        <p style="font-size:0.78rem;color:var(--text-subtle);margin-top:1rem;line-height:1.5">Si la TIR de ${b.sym} sube 1 punto, su precio caería aprox. <strong style="color:#ff6b6b">${fmt(b.mod)}%</strong> (modified duration). ${b.kind==='bullet'?`<strong style="color:#ffa857">BONTE</strong> — cupón fijo ${(b.coupon*100).toFixed(2).replace('.00','')}% en dólares, capital íntegro al vencimiento (no amortiza).`:b.kind==='bopreal'?`<strong style="color:#bba7e8">BOPREAL</strong> — lo emite el <strong>BCRA</strong>, no el Tesoro: es otro riesgo de crédito. Cupón ${(b.coupon*100).toFixed(2).replace('.00','')}% anual semestral en dólares${b.amortList&&b.amortList.length>1?`, amortiza en ${b.amortList.length} cuotas`:', bullet (capital íntegro al vencimiento)'}. Las clases de una misma serie tienen flujos idénticos y sólo se diferencian por la opción de rescate anticipado.`:`Bono del canje 2020 (step-up amortizable) ${b.law.includes('Arg')?'bajo ley argentina (más riesgo legal, más TIR)':'bajo ley Nueva York (más protección, menos TIR)'}.`}</p>
+        ${b.ytm < 0 ? `<p style="font-size:0.78rem;color:var(--text-muted);margin-top:1rem;line-height:1.5">Cotiza por encima de lo que le queda por pagar hasta el vencimiento, así que la TIR al vencimiento sale negativa. ${b.kind==='bopreal'?'En el BOPREAL Serie 1 puede pasar por la opción de rescate anticipado: esa opción tiene valor y la TIR al vencimiento no la mide.':''}</p>` : ''}
+        <p style="font-size:0.78rem;color:var(--text-subtle);margin-top:1rem;line-height:1.5">${isFinite(b.mod) ? `Si la TIR de ${b.sym} sube 1 punto, su precio caería aprox. <strong style="color:#ff6b6b">${fmt(b.mod)}%</strong> (modified duration). ` : ''}${b.kind==='bullet'?`<strong style="color:#ffa857">BONTE</strong> — cupón fijo ${(b.coupon*100).toFixed(2).replace('.00','')}% en dólares, capital íntegro al vencimiento (no amortiza).`:b.kind==='bopreal'?`<strong style="color:#bba7e8">BOPREAL</strong> — lo emite el <strong>BCRA</strong>, no el Tesoro: es otro riesgo de crédito. Cupón ${(b.coupon*100).toFixed(2).replace('.00','')}% anual semestral en dólares${b.amortList&&b.amortList.length>1?`, amortiza en ${b.amortList.length} cuotas`:', bullet (capital íntegro al vencimiento)'}. Las clases de una misma serie tienen flujos idénticos y sólo se diferencian por la opción de rescate anticipado.`:`Bono del canje 2020 (step-up amortizable) ${b.law.includes('Arg')?'bajo ley argentina (más riesgo legal, más TIR)':'bajo ley Nueva York (más protección, menos TIR)'}.`}</p>
 
         <div style="margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid var(--border)">
           <p style="font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-subtle);margin:0 0 0.75rem">💵 Simulador de flujo de fondos</p>
