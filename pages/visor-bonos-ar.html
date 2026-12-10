@@ -73,6 +73,9 @@
     .lt-law{font-size:0.62rem;color:var(--text-subtle);}
     .lt-poca{display:inline-block;font-size:0.58rem;letter-spacing:0.04em;padding:0.1rem 0.4rem;border-radius:10px;margin-left:0.35rem;background:rgba(255,184,77,0.12);color:#ffb84d;vertical-align:middle;}
     .lt-ytm{color:#4ade9a;font-weight:600;}
+    /* Ladder: vista simple por defecto; "Ver todo" suma puntas, variación y Macaulay. En el celular la primera columna queda fija */
+    #ladder:not(.completa) .lt-extra{display:none;}
+    @media(max-width:700px){#ladder th:first-child,#ladder td:first-child{position:sticky;left:0;z-index:1;background:var(--bg-card);box-shadow:1px 0 0 var(--border);}}
     .badge-law{display:inline-block;font-family:var(--font-mono);font-size:0.58rem;padding:0.1rem 0.4rem;border-radius:10px;letter-spacing:0.05em;}
     .badge-arg{background:rgba(96,165,250,0.12);color:#60a5fa;}
     .badge-ny{background:rgba(74,222,154,0.12);color:#4ade9a;}
@@ -191,20 +194,25 @@
 
         <div class="chart-wrap">
           <h3>Ladder de bonos</h3>
-          <p class="ch-sub">Tocá una fila para ver el detalle. Ordená por columna haciendo click en el encabezado.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:0.4rem 1rem;align-items:center;justify-content:space-between;margin-bottom:0.6rem">
+            <p class="ch-sub" style="margin:0">Tocá una fila para ver el detalle. Ordená por columna tocando el encabezado.</p>
+            <label class="cv-check"><input type="checkbox" id="ladder-todo"> Ver todo (puntas, variación y Macaulay)</label>
+          </div>
           <div style="overflow-x:auto">
             <table class="ladder-table" id="ladder">
               <thead><tr>
                 <th data-sort="sym">Bono</th>
                 <th data-sort="law">Ley</th>
-                <th data-sort="maturity">Vencim.</th>
+                <th data-sort="maturity">Vence</th>
                 <th data-sort="price">Precio USD</th>
-                <th data-sort="pct">Var%</th>
+                <th data-sort="bid" class="lt-extra">Compra</th>
+                <th data-sort="ask" class="lt-extra">Venta</th>
+                <th data-sort="pct" class="lt-extra">Var%</th>
                 <th data-sort="ytm">TIR</th>
-                <th data-sort="mac">Mac Dur</th>
-                <th data-sort="mod">Mod Dur</th>
+                <th data-sort="mac" class="lt-extra">Dur. Mac.</th>
+                <th data-sort="mod">Dur. mod.</th>
               </tr></thead>
-              <tbody><tr><td colspan="8" class="loading-cell">Cargando bonos…</td></tr></tbody>
+              <tbody><tr><td colspan="10" class="loading-cell">Cargando bonos…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -521,7 +529,7 @@
 
     let bonds = [], bullets = [], boprales = [], TPLS = {};
     let scatterChart = null;
-    let sortKey = 'mac', sortDir = 1;
+    let sortKey = 'mod', sortDir = 1;
 
     // Flujo de fondos futuro por 100 de VN (fecha, cupón, amortización, total)
     function cashflowRows(bond) {
@@ -556,7 +564,7 @@
         prices = {}; (pr?.bonds||[]).forEach(b => prices[b.sym] = b);
         if (/^\d{4}-\d{2}-\d{2}$/.test(pr?.liquidacion || '')) liq = diaLocal(pr.liquidacion);   // T+1 con feriados
       } catch (e) {
-        document.querySelector('#ladder tbody').innerHTML = '<tr><td colspan="8" class="loading-cell">No se pudieron cargar los datos. Probá refrescar.</td></tr>';
+        document.querySelector('#ladder tbody').innerHTML = '<tr><td colspan="10" class="loading-cell">No se pudieron cargar los datos. Probá refrescar.</td></tr>';
         return;
       }
 
@@ -729,9 +737,11 @@
           <td><span class="badge-law ${lawClass(b.law)}">${b.law}</span></td>
           <td>${fechaAR(b.maturity)}</td>
           <td>${b.price!=null?'$'+fmt(b.price):'—'}</td>
-          <td class="${b.pct>0?'lt-ytm':''}" style="${b.pct<0?'color:#ff6b6b':''}">${b.pct!=null?(b.pct>0?'+':'')+fmt(b.pct)+'%':'—'}</td>
+          <td class="lt-extra">${b.bid>0?fmt(b.bid):'—'}</td>
+          <td class="lt-extra">${b.ask>0?fmt(b.ask):'—'}</td>
+          <td class="lt-extra ${b.pct>0?'lt-ytm':''}" style="${b.pct<0?'color:#ff6b6b':''}">${b.pct!=null?(b.pct>0?'+':'')+fmt(b.pct)+'%':'—'}</td>
           <td class="lt-ytm">${tasaPct(b.ytm)}</td>
-          <td>${fmt(b.mac)}</td>
+          <td class="lt-extra">${fmt(b.mac)}</td>
           <td>${fmt(b.mod)}</td>
         </tr>`).join('');
     }
@@ -962,6 +972,11 @@
       if (t.dataset.tab==='pesos') { loadPesos().then(()=>{ if(pesosChart) pesosChart.resize(); }); }
       if (t.dataset.tab==='cer') { loadCer().then(()=>{ if(cerChart) cerChart.resize(); }); }
     }));
+    // Vista simple o completa del ladder: la elección queda guardada en el navegador
+    const todo = document.getElementById('ladder-todo'), CLAVE_TODO = 'bb-bonos-ladder-completa';
+    try { todo.checked = localStorage.getItem(CLAVE_TODO) === '1'; } catch (e) {}
+    document.getElementById('ladder').classList.toggle('completa', todo.checked);
+    todo.addEventListener('change', () => { document.getElementById('ladder').classList.toggle('completa', todo.checked); try { localStorage.setItem(CLAVE_TODO, todo.checked ? '1' : '0'); } catch (e) {} });
     // Sort
     document.querySelectorAll('#ladder th').forEach(th=>th.addEventListener('click',()=>{
       const k=th.dataset.sort; if(k===sortKey) sortDir*=-1; else { sortKey=k; sortDir=1; } renderLadder();
