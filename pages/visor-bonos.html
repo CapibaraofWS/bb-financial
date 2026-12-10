@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="../css/panel.css?v=15" />
   <style>
     .beta-badge{display:inline-flex;align-items:center;background:rgba(50,130,210,0.12);color:#60a5fa;border:1px solid rgba(50,130,210,0.25);border-radius:20px;padding:0.2rem 0.65rem;font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.08em;text-transform:uppercase;vertical-align:middle;margin-left:0.4rem;}
+    .beta-badge[hidden]{display:none}
     .info-box{background:var(--bg-card);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:1.5rem;font-size:0.85rem;color:var(--text-muted);line-height:1.65;}
     .info-box strong{color:var(--text);}
     .info-box.warn{border-left-color:#ff9999;}
@@ -166,7 +167,7 @@
     <section class="page-hero">
       <div class="container">
         <p class="page-breadcrumb"><a href="calculadoras">Calculadoras</a><span>/</span>Visor de Bonos</p>
-        <h1 class="page-title">Visor de Bonos USA <span class="beta-badge">Live</span></h1>
+        <h1 class="page-title">Visor de Bonos USA <span class="beta-badge" id="cierre-badge" hidden></span></h1>
         <p class="page-subtitle">Curva de rendimientos del Tesoro de EE.UU. en vivo. <strong>Treasuries</strong> (nominales), <strong>TIPS</strong> (yield real), <strong>breakeven inflation</strong> y spread <strong>10Y − 2Y</strong>. Datos de FRED — St. Louis Fed.</p>
       </div>
     </section>
@@ -188,14 +189,14 @@
           <ul>
             <li>Para T-Bills (&lt;1 año) modelamos como <strong>zero-coupon</strong>: un único flujo al vencimiento.</li>
             <li>Para T-Notes y T-Bonds (≥1Y) modelamos como <strong>bullet par</strong>: cupón = yield actual, precio = 100. Esto es razonable para on-the-run Treasuries (cupón se fija cerca del yield al emitir).</li>
-            <li><strong>TIR</strong> se resuelve por bisección. <strong>Macaulay duration</strong> = Σ t·CF/(1+y)^t / P. <strong>Modified duration</strong> = Macaulay / (1+y). <strong>Convexidad</strong> = Σ t(t+1)·CF/(1+y)^(t+2) / P.</li>
+            <li><strong>TIR</strong> se resuelve por bisección. <strong>Macaulay duration</strong> = Σ t·CF/(1+y)^t / P. <strong>Modified duration</strong> = Macaulay / (1 + y/2) (convención semestral, la de los Treasuries). <strong>Convexidad</strong> = Σ t(t+1)·CF/(1+y)^(t+2) / P.</li>
           </ul>
           <p><strong>Limitaciones:</strong></p>
           <ul>
             <li>El yield curve chart muestra solo Treasuries (nominales) — para ver TIPS y comparar real vs nominal, usá la tab "TIPS &amp; Inflación".</li>
             <li>La sensibilidad precio-yield asume <strong>movimiento paralelo</strong> de la curva. Cambios de forma (steepening, flattening) no se capturan.</li>
             <li>Datos diarios — FRED actualiza tras cierre de mercado USA (no es intraday).</li>
-            <li>Para bonos argentinos, ver la próxima fase (no implementado todavía).</li>
+            <li>Para bonos argentinos (Bonares, Globales, BONTE y BOPREAL), está el <a href="/pages/visor-bonos-ar">visor de bonos argentinos</a>.</li>
           </ul>
           <p style="margin-top:0.6rem"><strong style="color:#ffb84d">⚠ NO es recomendación de inversión.</strong> Modelos teóricos. Los precios reales del mercado pueden diferir por liquidez, off-the-run, repo, etc. Para operar bonos consultá un asesor matriculado.</p>
         </div>
@@ -233,7 +234,7 @@
         </div>
 
         <h2 class="section-title">Credit Spreads — Crédito corporativo</h2>
-        <p class="section-desc">Spread sobre Treasuries que paga el mercado por bonos corporativos USA. Cuando suben, el mercado descuenta más riesgo de default. Históricamente: HY &gt; 800 bps = stress severo; IG &gt; 200 bps = recesión inminente.</p>
+        <p class="section-desc">Spread sobre Treasuries que paga el mercado por bonos corporativos USA. Cuando suben, el mercado descuenta más riesgo de default. Históricamente: HY &gt; 800 bps = stress severo; IG por encima de 200 pb se vio en episodios de estrés (2008, 2020).</p>
         <div class="yield-grid" id="grid-credit"></div>
 
         <h2 class="section-title">Treasuries — Yields nominales</h2>
@@ -304,7 +305,7 @@
             <h4>Bullet vs amortizante</h4>
             <p><strong>Bullet:</strong> paga solo cupones durante la vida del bono y el VN completo al final. Todos los Treasuries USA son bullet. <strong>Amortizante:</strong> devuelve el capital en cuotas a lo largo de la vida (ej. AL30, GD30 argentinos).</p>
             <h4>Precio limpio vs precio sucio</h4>
-            <p><strong>Precio sucio</strong> = lo que se paga efectivamente. <strong>Precio limpio</strong> = sucio − intereses corridos. Los precios cotizados públicamente suelen ser <em>limpios</em>, pero al liquidar se paga el sucio.</p>
+            <p><strong>Precio sucio</strong> = lo que se paga efectivamente. <strong>Precio limpio</strong> = sucio − intereses corridos. Los precios cotizados públicamente suelen ser <em>limpios</em>, pero al liquidar se paga el sucio. En Argentina (BYMA) el precio de pantalla ya incluye los intereses corridos (cotiza sucio); en EE.UU. se cotiza limpio.</p>
             <div class="formula-mini">Intereses corridos = Cupón × (días desde último pago / días entre pagos)</div>
             <h4>Relación inversa precio-tasa</h4>
             <p>Si la tasa de mercado <strong>sube</strong>, los bonos viejos (con cupón fijo más bajo) <strong>bajan de precio</strong> — porque los nuevos pagan más. Y viceversa. Esta es la mecánica central de la renta fija.</p>
@@ -609,7 +610,7 @@
         { id: 'T10Y3M', label: '10Y − 3M' },
       ],
       credit: [
-        { id: 'BAMLC0A0CM',   label: 'IG OAS', subtitle: 'Investment Grade (BBB+)' },
+        { id: 'BAMLC0A0CM',   label: 'IG OAS', subtitle: 'Grado de inversión (AAA a BBB)' },
         { id: 'BAMLH0A0HYM2', label: 'HY OAS', subtitle: 'High Yield (BB y debajo)' },
       ]
     };
@@ -657,15 +658,16 @@
     }
 
     // ===== RENDER CARDS =====
-    // opts.format: 'pct' (default — N.NN%) | 'bps' (N bps, FRED publica el OAS en %)
+    // opts.format: 'pct' (default — N.NN%) | 'bps' (N bps, FRED publica el OAS en %) | 'pb' (diferencia entre tasas: +14 pb)
     function renderCardGrid(containerId, items, source, opts) {
       const el = document.getElementById(containerId);
       el.textContent = '';
       const fmt = opts?.format || 'pct';
-      const formatValue = (v) => fmt === 'bps' ? Math.round(v * 100) + ' bps' : v.toFixed(2) + '%';
+      const pb = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 100)) + ' pb';
+      const formatValue = (v) => fmt === 'bps' ? Math.round(v * 100) + ' bps' : fmt === 'pb' ? pb(v) : v.toFixed(2) + '%';
       const formatDelta = (d) => {
         const sign = d > 0 ? '+' : '';
-        return fmt === 'bps' ? sign + Math.round(d * 100) + ' bps' : sign + d.toFixed(2) + ' pp';
+        return fmt === 'bps' ? sign + Math.round(d * 100) + ' bps' : fmt === 'pb' ? pb(d) : sign + d.toFixed(2) + ' pp';
       };
       for (const b of items) {
         const d = source[b.id];
@@ -884,17 +886,18 @@
       // textContent + strong nodes — sin innerHTML por política de seguridad.
       txt.textContent = '';
       const mk = (s, bold) => { const n = document.createElement(bold ? 'strong' : 'span'); n.textContent = s; return n; };
+      const pb = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 100)) + ' pb';   // diferencia entre tasas, en puntos básicos
       if (sp < 0) {
         el.classList.remove('ok'); icon.textContent = '⚠';
         txt.append(mk('Curva invertida', true), document.createTextNode(' — el spread 10Y − 2Y es '),
-          mk(sp.toFixed(2) + ' pp', true),
+          mk(pb(sp), true),
           document.createTextNode('. Históricamente, una inversión sostenida ha precedido recesiones en EE.UU. con ~12-18 meses de antelación.'));
       } else if (sp < 0.5) {
         el.classList.remove('ok'); icon.textContent = '●';
-        txt.append(mk('Curva plana', true), document.createTextNode(' — spread 10Y − 2Y = ' + sp.toFixed(2) + ' pp. El mercado está en zona de incertidumbre sobre crecimiento futuro.'));
+        txt.append(mk('Curva plana', true), document.createTextNode(' — spread 10Y − 2Y = ' + pb(sp) + '. El mercado paga poco más por prestar a 10 años que a 2. Suele pasar cuando se esperan bajas de tasa de la Fed.'));
       } else {
         el.classList.add('ok'); icon.textContent = '✓';
-        txt.append(mk('Curva normal', true), document.createTextNode(' — spread 10Y − 2Y = ' + sp.toFixed(2) + ' pp (positivo). Forma esperada: plazos largos pagan más que cortos.'));
+        txt.append(mk('Curva normal', true), document.createTextNode(' — spread 10Y − 2Y = ' + pb(sp) + ' (positivo). Forma esperada: plazos largos pagan más que cortos.'));
       }
     }
 
@@ -1065,7 +1068,7 @@
       renderCardGrid('grid-treasuries', BONDS.treasuries, y);
       renderCardGrid('grid-tips', BONDS.tips, y);
       renderCardGrid('grid-breakeven', BONDS.breakeven, y);
-      renderCardGrid('grid-spreads', BONDS.spreads, y);
+      renderCardGrid('grid-spreads', BONDS.spreads, y, { format: 'pb' });
       renderCardGrid('grid-credit', BONDS.credit, y, { format: 'bps' });
       renderCurveChart(y);
       renderScatterChart(y);
@@ -1074,7 +1077,12 @@
 
       // Última actualización: tomamos la fecha del DGS10
       const dt = y['DGS10']?.date;
-      if (dt) document.getElementById('curve-updated').textContent = dt;
+      if (dt) {
+        const [aa, mm, dd] = dt.split('-');
+        document.getElementById('curve-updated').textContent = dd + '/' + mm + '/' + aa;
+        // En el título: de qué cierre son los datos (FRED publica el día hábil siguiente)
+        const badge = document.getElementById('cierre-badge'); badge.textContent = 'Cierre del ' + dd + '/' + mm; badge.hidden = false;
+      }
     }
 
     init();
