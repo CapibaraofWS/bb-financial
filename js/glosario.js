@@ -98,6 +98,7 @@
 
   // Agrega el botón a cada elemento con data-gl que todavía no lo tenga
   function marcar(raiz) {
+    preparar();   // los estilos tienen que estar antes de que se vea el primer botón
     (raiz || document).querySelectorAll('[data-gl]:not(.gl-i)').forEach(function (el) {
       if (el.querySelector('.gl-i')) return;
       el.insertAdjacentHTML('beforeend', boton(el.dataset.gl));
