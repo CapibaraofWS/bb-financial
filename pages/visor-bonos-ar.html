@@ -202,15 +202,15 @@
             <table class="ladder-table" id="ladder">
               <thead><tr>
                 <th data-sort="sym">Bono</th>
-                <th data-sort="law">Ley</th>
-                <th data-sort="maturity">Vence</th>
-                <th data-sort="price">Precio USD</th>
-                <th data-sort="bid" class="lt-extra">Compra</th>
-                <th data-sort="ask" class="lt-extra">Venta</th>
-                <th data-sort="pct" class="lt-extra">Var%</th>
-                <th data-sort="ytm">TIR</th>
-                <th data-sort="mac" class="lt-extra">Dur. Mac.</th>
-                <th data-sort="mod">Dur. mod.</th>
+                <th data-sort="law" data-gl="ley">Ley</th>
+                <th data-sort="maturity" data-gl="vence">Vence</th>
+                <th data-sort="price" data-gl="precio">Precio USD</th>
+                <th data-sort="bid" class="lt-extra" data-gl="compra">Compra</th>
+                <th data-sort="ask" class="lt-extra" data-gl="venta">Venta</th>
+                <th data-sort="pct" class="lt-extra" data-gl="variacion">Var%</th>
+                <th data-sort="ytm" data-gl="tir">TIR</th>
+                <th data-sort="mac" class="lt-extra" data-gl="mac">Dur. Mac.</th>
+                <th data-sort="mod" data-gl="mod">Dur. mod.</th>
               </tr></thead>
               <tbody><tr><td colspan="10" class="loading-cell">Cargando bonos…</td></tr></tbody>
             </table>
@@ -224,7 +224,7 @@
           <p class="ch-sub">El próximo pago de cada bono, cada 100 dólares nominales. "Sobre el precio" dice qué parte de lo que cuesta hoy el bono vuelve en ese pago. Si la fecha cae en un día no hábil, el pago pasa al día hábil siguiente.</p>
           <div style="overflow-x:auto">
             <table class="ladder-table" id="pagos">
-              <thead><tr><th style="text-align:left">Bono</th><th>Próximo pago</th><th>Cupón</th><th>Amortización</th><th>Total</th><th>Sobre el precio</th></tr></thead>
+              <thead><tr><th style="text-align:left">Bono</th><th>Próximo pago</th><th data-gl="cupon">Cupón</th><th data-gl="amortizacion">Amortización</th><th>Total</th><th data-gl="sobrePrecio">Sobre el precio</th></tr></thead>
               <tbody><tr><td colspan="6" class="loading-cell">Cargando…</td></tr></tbody>
             </table>
           </div>
@@ -262,7 +262,7 @@
           <h3>Detalle</h3>
           <div style="overflow-x:auto">
             <table class="ladder-table" id="pesos-table">
-              <thead><tr><th>Letra/Bono</th><th>Vencim.</th><th>Días</th><th>Precio</th><th>Pago al vto</th><th>TEM</th><th>TNA</th><th>TEA</th><th title="Monto operado por día: mediana de los últimos días hábiles">Operado por día</th></tr></thead>
+              <thead><tr><th>Letra/Bono</th><th>Vence</th><th data-gl="dias">Días</th><th>Precio</th><th data-gl="pagoVto">Pago al vto</th><th data-gl="tem">TEM</th><th data-gl="tna">TNA</th><th data-gl="tea">TEA</th><th data-gl="operado">Operado por día</th></tr></thead>
               <tbody><tr><td colspan="9" class="loading-cell">Cargando…</td></tr></tbody>
             </table>
           </div>
@@ -287,7 +287,7 @@
           <h3>Bonos CER, uno por uno</h3>
           <div style="overflow-x:auto">
             <table class="ladder-table" id="cer-table">
-              <thead><tr><th style="text-align:left">Bono</th><th>Vencim.</th><th>Días</th><th>Precio</th><th>Tasa real anual</th><th>Tasa fija al mismo plazo</th><th>Inflación implícita por mes</th></tr></thead>
+              <thead><tr><th style="text-align:left">Bono</th><th>Vence</th><th data-gl="dias">Días</th><th>Precio</th><th data-gl="real">Tasa real anual</th><th data-gl="fijaPlazo">Tasa fija al mismo plazo</th><th data-gl="breakeven">Inflación implícita por mes</th></tr></thead>
               <tbody><tr><td colspan="7" class="loading-cell">Cargando…</td></tr></tbody>
             </table>
           </div>
@@ -297,7 +297,7 @@
           <p class="ch-sub">Pagan en pesos al dólar oficial mayorista de pocos días antes del vencimiento. El "dólar implícito" es el que deja igual a la letra dólar linked y a una a tasa fija del mismo plazo.</p>
           <div style="overflow-x:auto">
             <table class="ladder-table" id="dl-table">
-              <thead><tr><th style="text-align:left">Bono</th><th>Vencim.</th><th>Días</th><th>Precio</th><th>Tasa fija al mismo plazo</th><th>Dólar implícito</th><th>Contra hoy</th></tr></thead>
+              <thead><tr><th style="text-align:left">Bono</th><th>Vence</th><th data-gl="dias">Días</th><th>Precio</th><th data-gl="fijaPlazo">Tasa fija al mismo plazo</th><th data-gl="dolarImplicito">Dólar implícito</th><th>Contra hoy</th></tr></thead>
               <tbody><tr><td colspan="7" class="loading-cell">Cargando…</td></tr></tbody>
             </table>
           </div>
@@ -399,6 +399,7 @@
   <script src="../js/main.js?v=56"></script>
   <script src="../js/esqueletos.js?v=2" defer></script>
   <script src="../js/bond-math.js?v=3"></script>
+  <script src="../js/glosario.js?v=1"></script>
   <script src="../js/curvas.js?v=2"></script>
   <script src="../js/ticker.js?v=7"></script>
   <script>
@@ -978,7 +979,8 @@
     document.getElementById('ladder').classList.toggle('completa', todo.checked);
     todo.addEventListener('change', () => { document.getElementById('ladder').classList.toggle('completa', todo.checked); try { localStorage.setItem(CLAVE_TODO, todo.checked ? '1' : '0'); } catch (e) {} });
     // Sort
-    document.querySelectorAll('#ladder th').forEach(th=>th.addEventListener('click',()=>{
+    document.querySelectorAll('#ladder th').forEach(th=>th.addEventListener('click',e=>{
+      if (e.target.closest('.gl-i')) return;   // el ⓘ abre la definición, no ordena
       const k=th.dataset.sort; if(k===sortKey) sortDir*=-1; else { sortKey=k; sortDir=1; } renderLadder();
     }));
 

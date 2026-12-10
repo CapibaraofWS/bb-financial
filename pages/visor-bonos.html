@@ -233,15 +233,15 @@
           <div class="chart-canvas-wrap"><canvas id="scatter-chart"></canvas></div>
         </div>
 
-        <h2 class="section-title">Credit Spreads — Crédito corporativo</h2>
+        <h2 class="section-title" data-gl="oas">Credit Spreads — Crédito corporativo</h2>
         <p class="section-desc">Spread sobre Treasuries que paga el mercado por bonos corporativos USA. Cuando suben, el mercado descuenta más riesgo de default. Históricamente: HY &gt; 800 bps = stress severo; IG por encima de 200 pb se vio en episodios de estrés (2008, 2020).</p>
         <div class="yield-grid" id="grid-credit"></div>
 
-        <h2 class="section-title">Treasuries — Yields nominales</h2>
+        <h2 class="section-title" data-gl="yieldUSA">Treasuries — Yields nominales</h2>
         <p class="section-desc">Bonos del Tesoro de EE.UU. denominados en USD. Tasa libre de riesgo de referencia global.</p>
         <div class="yield-grid" id="grid-treasuries"></div>
 
-        <h2 class="section-title">Spread 10Y − 2Y</h2>
+        <h2 class="section-title" data-gl="pendiente">Spread 10Y − 2Y</h2>
         <p class="section-desc">Diferencia entre el yield del Treasury a 10 años y a 2 años. Cuando se vuelve <strong>negativo</strong>, la curva está invertida — históricamente ha precedido recesiones en EE.UU.</p>
         <div class="yield-grid" id="grid-spreads"></div>
       </div>
@@ -252,10 +252,10 @@
           <strong>TIPS (Treasury Inflation-Protected Securities):</strong> bonos del Tesoro cuyo capital se ajusta por el CPI (índice de precios al consumidor). El yield publicado es <strong>real</strong> — ya descontada la inflación. Comparándolo con el yield nominal se obtiene la <strong>inflación esperada por el mercado</strong> (breakeven).
         </div>
 
-        <h2 class="section-title">TIPS — Yields reales</h2>
+        <h2 class="section-title" data-gl="tips">TIPS — Yields reales</h2>
         <div class="yield-grid" id="grid-tips"></div>
 
-        <h2 class="section-title">Breakeven Inflation</h2>
+        <h2 class="section-title" data-gl="breakevenUSA">Breakeven Inflation</h2>
         <p class="section-desc">Inflación promedio que el mercado espera para el plazo indicado: <code style="background:var(--bg);padding:0.1rem 0.4rem;border-radius:4px;color:var(--accent);font-family:var(--font-mono)">Breakeven = Yield Treasury − Yield TIPS</code>. Es la inflación a la cual ambos bonos rinden lo mismo.</p>
         <div class="yield-grid" id="grid-breakeven"></div>
       </div>
@@ -561,6 +561,7 @@
   <script src="../js/main.js?v=56"></script>
   <script src="../js/esqueletos.js?v=2" defer></script>
   <script src="../js/bond-math.js?v=3"></script>
+  <script src="../js/glosario.js?v=1"></script>
   <script>
     // ===== TABS =====
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -960,16 +961,16 @@
 
       const tbody = document.createElement('tbody');
       const rows = [
-        { label: 'Yield actual (FRED)', fn: m => m.ok ? m.y.toFixed(2) + '%' : '—' },
-        { label: 'Plazo (años)',        fn: m => m.b.plazoAnios.toFixed(2) },
-        { label: 'Duration Macaulay',   fn: m => m.ok ? m.dMac.toFixed(2) + ' años' : '—' },
-        { label: 'Modified Duration',   fn: m => m.ok ? m.dMod.toFixed(2) : '—' },
-        { label: 'Convexidad',          fn: m => m.ok ? m.conv.toFixed(2) : '—' },
-        { label: 'ΔP si yield +100 bps', fn: m => m.ok ? (-m.dMod * 0.01 * 100 + 0.5 * m.conv * 0.0001 * 100).toFixed(2) + '%' : '—' },
+        { label: 'Yield actual (FRED)', gl: 'yieldUSA', fn: m => m.ok ? m.y.toFixed(2) + '%' : '—' },
+        { label: 'Plazo (años)',        gl: 'plazo', fn: m => m.b.plazoAnios.toFixed(2) },
+        { label: 'Duration Macaulay',   gl: 'mac', fn: m => m.ok ? m.dMac.toFixed(2) + ' años' : '—' },
+        { label: 'Modified Duration',   gl: 'modUSA', fn: m => m.ok ? m.dMod.toFixed(2) : '—' },
+        { label: 'Convexidad',          gl: 'convexidad', fn: m => m.ok ? m.conv.toFixed(2) : '—' },
+        { label: 'ΔP si yield +100 bps', gl: 'dp100', fn: m => m.ok ? (-m.dMod * 0.01 * 100 + 0.5 * m.conv * 0.0001 * 100).toFixed(2) + '%' : '—' },
       ];
       for (const r of rows) {
         const tr = document.createElement('tr');
-        const tdL = document.createElement('td'); tdL.className = 'metric'; tdL.textContent = r.label; tr.appendChild(tdL);
+        const tdL = document.createElement('td'); tdL.className = 'metric'; tdL.textContent = r.label; if (r.gl && window.BBGlosario) tdL.insertAdjacentHTML('beforeend', BBGlosario.boton(r.gl)); tr.appendChild(tdL);
         for (const m of metrics) {
           const td = document.createElement('td'); td.textContent = r.fn(m); tr.appendChild(td);
         }
