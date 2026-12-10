@@ -395,8 +395,15 @@
   <script src="../js/ticker.js?v=7"></script>
   <script>
   (function() {
-    const today = new Date();
-    const yrs = d => (new Date(d) - today) / (365.25 * 86400000);
+    // Fecha de liquidación. El precio de BYMA es para liquidar en 24 h, así que los flujos se descuentan desde el día hábil
+    // siguiente: el servidor la manda con los feriados (ar-bonds → liquidacion); mientras tanto, saltea sábados y domingos.
+    // Todas las fechas son días locales a medianoche: new Date('AAAA-MM-DD') es UTC y en la Argentina da el día anterior.
+    const diaLocal = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+    const isoLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const dias = (a, b) => Math.round((b - a) / 86400000);
+    let liq = (() => { const t = new Date(), x = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return x; })();
+    // Años desde la liquidación hasta d ('AAAA-MM-DD' o una fecha local)
+    const yrs = d => dias(liq, typeof d === 'string' ? diaLocal(d) : d) / 365.25;
     const fmt = (n, d=2) => (n==null||!isFinite(n)) ? '—' : Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
     // Tasa en %: si no hay valor, solo la raya (no "—%")
     const tasaPct = (v, d=2) => (v==null||!isFinite(v)) ? '—' : fmt(v*100, d) + '%';
@@ -470,10 +477,10 @@
       const step = 12 / b.freq, dates = [];
       for (let k = 0; k < 600; k++) {
         const dt = shiftMonths(y, m, d, -k * step);
-        if (dt <= today) break;
+        if (dt <= liq) break;
         dates.unshift(dt);
       }
-      return dates.map((dt, i) => ({ t: (dt - today)/(365.25*86400000), cf: 100*b.coupon/b.freq + (i === dates.length-1 ? 100 : 0) }));
+      return dates.map((dt, i) => ({ t: yrs(dt), cf: 100*b.coupon/b.freq + (i === dates.length-1 ? 100 : 0) }));
     }
 
     // BOPREAL (BCRA): cupón fijo sobre residual en fechas ancladas (30-abr / 31-oct)
@@ -521,8 +528,8 @@
       }
       if (bond.kind === 'bullet') {
         const [my, mm, md] = bond.maturity.split('-').map(Number), step = 12 / bond.freq; const dates = [];
-        for (let k = 0; k < 600; k++) { const dt = shiftMonths(my, mm, md, -k * step); if (dt <= today) break; dates.unshift(dt); }
-        dates.forEach((dt, i) => { const cupon = 100 * bond.coupon / bond.freq, amort = (i === dates.length - 1 ? 100 : 0); rows.push({ date: dt.toISOString().slice(0,10), cupon, amort, total: cupon + amort }); });
+        for (let k = 0; k < 600; k++) { const dt = shiftMonths(my, mm, md, -k * step); if (dt <= liq) break; dates.unshift(dt); }
+        dates.forEach((dt, i) => { const cupon = 100 * bond.coupon / bond.freq, amort = (i === dates.length - 1 ? 100 : 0); rows.push({ date: isoLocal(dt), cupon, amort, total: cupon + amort }); });
       } else {
         const t = TPLS[bond.tpl]; if (!t) return rows;
         let aD, aP;
@@ -530,7 +537,7 @@
         else { aD = semis(t.amort.start, t.maturity).slice(0, t.amort.count); aP = aD.map(()=>t.amort.pct); }
         const am = {}; aD.forEach((d,i)=>am[d]=aP[i]);
         const all = semis('2021-01-09', t.maturity); let res = 100;
-        for (const d of all) { const fut = new Date(d) > today; const cupon = res * couponRate(t.coupons, d) / 2; const amort = am[d] || 0; if (fut && (cupon > 0 || amort > 0)) rows.push({ date: d, cupon, amort, total: cupon + amort }); res -= amort; }
+        for (const d of all) { const fut = diaLocal(d) > liq; const cupon = res * couponRate(t.coupons, d) / 2; const amort = am[d] || 0; if (fut && (cupon > 0 || amort > 0)) rows.push({ date: d, cupon, amort, total: cupon + amort }); res -= amort; }
       }
       return rows;
     }
@@ -544,6 +551,7 @@
         ]);
         tpls = jr.templates; TPLS = jr.templates; defs = jr.bonds; bullets = jr.bullets || []; boprales = jr.boprales || [];
         prices = {}; (pr?.bonds||[]).forEach(b => prices[b.sym] = b);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(pr?.liquidacion || '')) liq = diaLocal(pr.liquidacion);   // T+1 con feriados
       } catch (e) {
         document.querySelector('#ladder tbody').innerHTML = '<tr><td colspan="8" class="loading-cell">No se pudieron cargar los datos. Probá refrescar.</td></tr>';
         return;

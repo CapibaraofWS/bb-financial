@@ -328,7 +328,8 @@ async function getArBonds() {
     headers: { 'User-Agent': UA, 'Accept': 'application/json' },
   });
   if (!r.ok) throw new Error('Fuente de bonos respondió ' + r.status);
-  const all = await r.json(), fer = await feriados([new Date().getUTCFullYear()]).catch(() => new Set());
+  const hoy = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), anio = +hoy.slice(0, 4);
+  const all = await r.json(), fer = await feriados([anio, anio + 1]).catch(() => new Set());
   // A primera hora data912 no lista todos: lo que falta sale de la memoria de la rueda (ver memoriaBonos)
   const lista = await memoriaBonos(Array.isArray(all) ? all : [], fer).then(m => m.lista).catch(() => all);
   const map = Object.fromEntries((Array.isArray(lista) ? lista : []).map(b => [b.symbol, b]));
@@ -338,7 +339,8 @@ async function getArBonds() {
     const price = Number.isFinite(d.c) && d.c > 0 ? d.c : (Number.isFinite(d.px_bid) ? d.px_bid : null);
     return { sym, price, bid: d.px_bid ?? null, ask: d.px_ask ?? null, pct_change: d.pct_change ?? null, volume: d.v ?? null };
   });
-  return { source: 'mercado AR (precios USD MEP, diferidos)', asOf: new Date().toISOString(), bonds };
+  // Los precios son para liquidar en 24 h: la TIR se calcula desde el día hábil siguiente (con feriados)
+  return { source: 'mercado AR (precios USD MEP, diferidos)', asOf: new Date().toISOString(), liquidacion: habilDesde(hoy, 1, fer), bonds };
 }
 
 // ============================================================
