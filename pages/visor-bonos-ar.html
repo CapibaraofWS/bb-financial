@@ -405,6 +405,7 @@
     // Años desde la liquidación hasta d ('AAAA-MM-DD' o una fecha local)
     const yrs = d => dias(liq, typeof d === 'string' ? diaLocal(d) : d) / 365.25;
     const fmt = (n, d=2) => (n==null||!isFinite(n)) ? '—' : Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fechaAR = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : (iso || '—'));   // dd/mm/aaaa
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // Tasa en %: si no hay valor, solo la raya (no "—%")
     const tasaPct = (v, d=2) => (v==null||!isFinite(v)) ? '—' : fmt(v*100, d) + '%';
@@ -599,7 +600,7 @@
     // Próximo pago de cada bono, cada 100 nominales: las fechas más cercanas primero
     function renderPagos() {
       const filas = bonds.map(b => ({ b, r: cashflowRows(b)[0] })).filter(x => x.r).sort((x, y) => (x.r.date < y.r.date ? -1 : x.r.date > y.r.date ? 1 : x.b.sym.localeCompare(y.b.sym)));
-      const fecha = f => f.split('-').reverse().join('/');
+      const fecha = fechaAR;
       document.querySelector('#pagos tbody').innerHTML = filas.length ? filas.map(({ b, r }) => `<tr onclick="window.__showBond('${b.sym}')">
           <td class="lt-sym">${b.sym}</td><td>${fecha(r.date)}</td><td>${r.cupon > 0 ? 'US$' + fmt(r.cupon) : '—'}</td><td>${r.amort > 0 ? 'US$' + fmt(r.amort) : '—'}</td>
           <td class="lt-ytm">US$${fmt(r.total)}</td><td>${b.price > 0 ? fmt(r.total / b.price * 100) + '%' : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="loading-cell">Sin datos por ahora.</td></tr>';
@@ -724,7 +725,7 @@
         <tr onclick="window.__showBond('${b.sym}')">
           <td class="lt-sym">${b.sym}</td>
           <td><span class="badge-law ${lawClass(b.law)}">${b.law}</span></td>
-          <td>${b.maturity}</td>
+          <td>${fechaAR(b.maturity)}</td>
           <td>${b.price!=null?'$'+fmt(b.price):'—'}</td>
           <td class="${b.pct>0?'lt-ytm':''}" style="${b.pct<0?'color:#ff6b6b':''}">${b.pct!=null?(b.pct>0?'+':'')+fmt(b.pct)+'%':'—'}</td>
           <td class="lt-ytm">${tasaPct(b.ytm)}</td>
@@ -753,7 +754,7 @@
         : b.tpl === '2029' ? 'cupón fijo de 1% + amortizaciones' : 'cupones step-up + amortizaciones';
       el.innerHTML = `<div class="chart-wrap" style="border-color:rgba(74,222,154,0.3)">
         <h3>${b.sym} · ${b.name} <span class="badge-law ${lawClass(b.law)}">${b.law}</span></h3>
-        <p class="ch-sub">Vencimiento ${b.maturity} · precio USD ${b.price!=null?'$'+fmt(b.price):'—'}${b.bid?` (bid ${fmt(b.bid)} / ask ${fmt(b.ask)})`:''}</p>
+        <p class="ch-sub">Vencimiento ${fechaAR(b.maturity)} · precio USD ${b.price!=null?'$'+fmt(b.price):'—'}${b.bid?` (bid ${fmt(b.bid)} / ask ${fmt(b.ask)})`:''}</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.75rem">
           ${stat('TIR (USD)', tasaPct(b.ytm), b.ytm < 0 ? '#ff6b6b' : '#4ade9a')}
           ${stat('Macaulay Dur', fmt(b.mac)+' años')}
@@ -786,7 +787,7 @@
         const f = nominales / 100;
         let sum = 0;
         const body = rows.map(r => { sum += r.total * f; return `<tr>
-          <td style="text-align:left">${r.date}</td>
+          <td style="text-align:left">${fechaAR(r.date)}</td>
           <td>${r.cupon>0?('$'+fmt(r.cupon*f)):'—'}</td>
           <td>${r.amort>0?('$'+fmt(r.amort*f)):'—'}</td>
           <td class="lt-ytm">$${fmt(r.total*f)}</td></tr>`; }).join('');
