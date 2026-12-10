@@ -84,6 +84,8 @@
     .fb-pagos{list-style:none;margin:0;padding:0;}
     .fb-pagos li{font-size:0.85rem;color:var(--text-muted);line-height:1.5;padding:0.45rem 0;border-bottom:1px solid rgba(255,255,255,0.05);}
     .fb-pagos strong{color:var(--text);font-weight:600;}
+    .fb-cond-lista{margin:0;padding-left:1.1rem;} .fb-cond-lista li{margin:0.1rem 0;}
+    .fb-cond .fb-que{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));}
     .fb-mas summary{cursor:pointer;font-size:0.84rem;color:var(--accent);padding:0.5rem 0;min-height:36px;}
     /* Ladder: vista simple por defecto; "Ver todo" suma puntas, variación y Macaulay. En el celular la primera columna queda fija */
     #ladder:not(.completa) .lt-extra{display:none;}
@@ -540,7 +542,7 @@
     // Espacio a la derecha del área de ploteo para que entren las etiquetas de los puntos
     function padRight() { return window.innerWidth < 600 ? 30 : 64; }
 
-    let bonds = [], bullets = [], boprales = [], TPLS = {};
+    let bonds = [], bullets = [], boprales = [], TPLS = {}, NORMAS = {}, EMISION_CANJE = '2020-09-04';
     let scatterChart = null;
     let sortKey = 'mod', sortDir = 1;
 
@@ -573,7 +575,7 @@
           fetch('../data/bonds-ar.json').then(r=>r.json()),
           fetch('/api/agenda?source=ar-bonds').then(r=>r.ok?r.json():null),
         ]);
-        tpls = jr.templates; TPLS = jr.templates; defs = jr.bonds; bullets = jr.bullets || []; boprales = jr.boprales || [];
+        tpls = jr.templates; TPLS = jr.templates; defs = jr.bonds; bullets = jr.bullets || []; boprales = jr.boprales || []; NORMAS = jr.normasCanje || {}; if (jr.emisionCanje) EMISION_CANJE = jr.emisionCanje;
         prices = {}; (pr?.bonds||[]).forEach(b => prices[b.sym] = b);
         if (/^\d{4}-\d{2}-\d{2}$/.test(pr?.liquidacion || '')) liq = diaLocal(pr.liquidacion);   // T+1 con feriados
       } catch (e) {
@@ -862,6 +864,43 @@
         : b.kind === 'bopreal' ? 'cupón fijo, emisor BCRA' + ((b.amortList || []).length > 1 ? ', con amortizaciones' : ', capital al vencimiento')
         : b.tpl === '2029' ? 'cupón fijo de 1% + amortizaciones' : 'cupones step-up + amortizaciones';
 
+      // Condiciones de emisión (plegable): sale de data/bonds-ar.json
+      const pctTxt = v => fmt(v, v % 1 ? 2 : 0).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '') + '%';
+      const tramosAmort = lista => {   // agrupa cuotas seguidas del mismo porcentaje
+        const g = [];
+        for (const [d, p] of lista) { const u = g[g.length - 1]; if (u && Math.abs(u.p - p) < 1e-6) { u.hasta = d; u.n++; } else g.push({ p, desde: d, hasta: d, n: 1 }); }
+        return g.map(x => x.n === 1 ? `${pctTxt(x.p)} el ${fechaAR(x.desde)}` : `${x.n} cuotas de ${pctTxt(x.p)} del ${fechaAR(x.desde)} al ${fechaAR(x.hasta)}`).join('; ');
+      };
+      let emisionC, pagosC, cuponC, amortC, baseC, normaC;
+      if (b.kind === 'canje') {
+        emisionC = EMISION_CANJE; pagosC = '9 de enero y 9 de julio de cada año';
+        const tr = t.coupons;
+        cuponC = tr.length === 1 ? `${tasaTxt(tr[0][1])} anual fijo durante toda la vida del bono`
+          : '<ul class="fb-cond-lista">' + tr.map(([hasta, tasa], i) => {
+              const desde = i === 0 ? EMISION_CANJE : tr[i - 1][0];
+              const vigente = e && (hasta === 'end' || e.prox.date <= hasta) && (i === 0 || e.prox.date > tr[i - 1][0]);
+              return `<li>${hasta === 'end' ? `Desde el ${fechaAR(desde)} hasta el vencimiento` : `Del ${fechaAR(desde)} al ${fechaAR(hasta)}`}: ${tasaTxt(tasa)} anual${vigente ? ' <strong style="color:var(--accent)">← hoy</strong>' : ''}</li>`;
+            }).join('') + '</ul>';
+        const lista = t.amortList || semis(t.amort.start, t.maturity).slice(0, t.amort.count).map(d => [d, t.amort.pct]);
+        amortC = tramosAmort(lista);
+        baseC = '30/360 (meses de 30 días)';
+        normaC = t.norma || NORMAS[b.law];
+      } else if (b.kind === 'bullet') {
+        emisionC = b.emision; pagosC = b.freq === 12 ? 'Todos los meses, cerca de fin de mes (las fechas exactas están en la ficha de BYMA)' : 'Cada seis meses, el ' + fechas.replace(/^Cada seis meses, el /, '');
+        cuponC = `${tasaTxt(b.coupon)} anual fijo`; amortC = `100% el ${fechaAR(b.maturity)}`;
+        baseC = 'No figura en la ficha de BYMA; acá se usa 30/360'; normaC = b.norma;
+      } else {
+        emisionC = b.emision; pagosC = '30 de abril y 31 de octubre de cada año';
+        cuponC = `${tasaTxt(b.coupon)} anual fijo, desde el ${fechaAR(b.firstCoupon)}`;
+        amortC = tramosAmort(b.amortList || [[b.maturity, 100]]);
+        baseC = '30/360 (meses de 30 días)'; normaC = b.norma;
+      }
+      const condHtml = `<details class="fb-mas fb-cond"><summary>📄 Condiciones de emisión</summary><dl class="fb-que" style="margin-top:0.7rem">
+        ${dato('Emisión', emisionC ? fechaAR(emisionC) : '')}${dato('Vencimiento', fechaAR(b.maturity))}${dato('Ley', b.kind === 'bopreal' ? 'Argentina (emisor: BCRA)' : ley)}${dato('ISIN', b.isin ? `<span style="font-family:var(--font-mono)">${esc(b.isin)}</span>` : '')}
+        ${dato('Fechas de pago', pagosC)}${dato('Base de cálculo', baseC)}${dato('Cupón', cuponC)}${dato('Amortización', amortC)}
+        ${dato('Norma', normaC && normaC.url ? `<a href="${esc(normaC.url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(normaC.texto)} ↗</a>` : normaC ? esc(normaC.texto) : '')}
+      </dl><p class="fb-nota">Si una fecha de pago cae en un día no hábil, se paga el día hábil siguiente. Fuente: condiciones de emisión y ficha técnica de BYMA.</p></details>`;
+
       el.innerHTML = `<div class="chart-wrap" style="border-color:rgba(74,222,154,0.3)">
         <h3>${b.sym} · ${esc(b.name)} <span class="badge-law ${lawClass(b.law)}">${b.law}</span></h3>
         <p class="ch-sub">Vence el ${fechaAR(b.maturity)} · datos a la liquidación del ${fechaAR(isoLocal(liq))} (día hábil siguiente)</p>
@@ -916,6 +955,7 @@
             <p style="font-size:0.72rem;color:var(--text-subtle);margin-top:0.6rem;line-height:1.5">Flujos calculados sobre el esquema oficial del bono (${esquema}). Asume que cobrás todo hasta el vencimiento (sin reinversión de cupones ni default). Precio y comisión afectan los nominales que comprás. Las comisiones cambian según el broker.</p>
           </details>
         </div>
+        <div class="fb-bloque">${condHtml}</div>
       </div>`;
       function renderCF() {
         const monto = parseFloat(document.getElementById('cf-monto').value) || 0;

@@ -1,5 +1,11 @@
 {
   "_comment": "Esquemas de bonos soberanos AR del canje 2020 (Decreto 701/2020 + Res. 381/2020). Cupones step-up sobre residual, pagos 9-ene/9-jul, base 30/360. TODOS los esquemas verificados contra los prospectos oficiales (ver data/bonos-ar-referencia.txt, ISINs incluidos). Precios USD MEP live (serie 'D'). NOTA: AL29/GD29 tienen cupón FIJO 1.00% (no step-up).",
+  "_condiciones": "isin y emision salen de la ficha técnica de BYMA (fichatecnica/especies/general). Los bonos del canje se emitieron el 04/09/2020. normasCanje: norma de emisión de los Bonares (ley argentina) y de los Globales (ley de Nueva York); cualquier plantilla, bullet o BOPREAL puede llevar su propia \"norma\": { \"texto\", \"url\" }.",
+  "emisionCanje": "2020-09-04",
+  "normasCanje": {
+    "Ley Arg.": { "texto": "Ley 27.556 y Resolución 381/2020 del Ministerio de Economía (canje bajo ley argentina)", "url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-381-2020-341172/texto" },
+    "Ley NY": { "texto": "Decreto 676/2020 (enmienda al prospecto del canje bajo ley extranjera)", "url": "https://www.argentina.gob.ar/normativa/nacional/norma-341150" }
+  },
   "templates": {
     "2029": {
       "maturity": "2029-07-09",
@@ -34,31 +40,31 @@
     }
   },
   "bullets": [
-    { "sym": "AO27", "name": "BONTE USD 2027", "law": "Ley Arg.", "maturity": "2027-10-29", "coupon": 0.06,  "freq": 12 },
-    { "sym": "AO28", "name": "BONTE USD 2028", "law": "Ley Arg.", "maturity": "2028-10-31", "coupon": 0.06,  "freq": 12 },
-    { "sym": "AN29", "name": "BONTE USD 2029", "law": "Ley Arg.", "maturity": "2029-11-30", "coupon": 0.065, "freq": 2 },
-    { "sym": "AO29", "name": "BONAR USD oct. 2029", "law": "Ley Arg.", "maturity": "2029-10-31", "coupon": 0.06,  "freq": 12 }
+    { "sym": "AO27", "isin": "AR0676997536", "emision": "2026-02-27", "name": "BONTE USD 2027", "law": "Ley Arg.", "maturity": "2027-10-29", "coupon": 0.06,  "freq": 12 },
+    { "sym": "AO28", "isin": "AR0474258297", "emision": "2026-03-31", "name": "BONTE USD 2028", "law": "Ley Arg.", "maturity": "2028-10-31", "coupon": 0.06,  "freq": 12 },
+    { "sym": "AN29", "isin": "AR0963787574", "emision": "2025-12-12", "name": "BONTE USD 2029", "law": "Ley Arg.", "maturity": "2029-11-30", "coupon": 0.065, "freq": 2 },
+    { "sym": "AO29", "isin": "AR0550263393", "emision": "2026-07-16", "name": "BONAR USD oct. 2029", "law": "Ley Arg.", "maturity": "2029-10-31", "coupon": 0.06,  "freq": 12 }
   ],
   "_bopreales": "BOPREAL = bonos del BCRA (no del Tesoro) en USD. Serie 1: cupón 5% anual semestral base 30/360, primer pago 31-oct-2024, amortiza 50% el 30-abr-2027 + 50% el 31-oct-2027; las clases A/B/C/D tienen flujos idénticos y sólo difieren en la opción de rescate anticipado. Serie 4: bullet, cupón 3% anual semestral, primer pago 31-oct-2025, vence 31-oct-2028; clases 4A (con opción de rescate desde 30-abr-2028) y 4B (sin opción). 'chart' marca la clase más líquida de cada serie, la única que se dibuja en el scatter para no superponer 4 puntos idénticos.",
   "boprales": [
-    { "sym": "BPOA7", "usdSym": "BPA7D", "name": "BOPREAL Serie 1-A", "serie": "S1", "maturity": "2027-10-31", "coupon": 0.05, "anchors": [[4,30],[10,31]], "firstCoupon": "2024-10-31", "amortList": [["2027-04-30", 50], ["2027-10-31", 50]] },
-    { "sym": "BPOB7", "usdSym": "BPB7D", "name": "BOPREAL Serie 1-B", "serie": "S1", "maturity": "2027-10-31", "coupon": 0.05, "anchors": [[4,30],[10,31]], "firstCoupon": "2024-10-31", "amortList": [["2027-04-30", 50], ["2027-10-31", 50]] },
-    { "sym": "BPOC7", "usdSym": "BPC7D", "name": "BOPREAL Serie 1-C", "serie": "S1", "maturity": "2027-10-31", "coupon": 0.05, "anchors": [[4,30],[10,31]], "firstCoupon": "2024-10-31", "amortList": [["2027-04-30", 50], ["2027-10-31", 50]], "chart": true, "chartLabel": "BOPREAL S1" },
-    { "sym": "BPOD7", "usdSym": "BPD7D", "name": "BOPREAL Serie 1-D", "serie": "S1", "maturity": "2027-10-31", "coupon": 0.05, "anchors": [[4,30],[10,31]], "firstCoupon": "2024-10-31", "amortList": [["2027-04-30", 50], ["2027-10-31", 50]] },
-    { "sym": "BPOA8", "usdSym": "BPA8D", "name": "BOPREAL Serie 4-A", "serie": "S4", "maturity": "2028-10-31", "coupon": 0.03, "anchors": [[4,30],[10,31]], "firstCoupon": "2025-10-31", "amortList": [["2028-10-31", 100]] },
-    { "sym": "BPOB8", "usdSym": "BPB8D", "name": "BOPREAL Serie 4-B", "serie": "S4", "maturity": "2028-10-31", "coupon": 0.03, "anchors": [[4,30],[10,31]], "firstCoupon": "2025-10-31", "amortList": [["2028-10-31", 100]], "chart": true, "chartLabel": "BOPREAL S4" }
+    { "sym": "BPOA7", "isin": "AR0684877571", "emision": "2024-01-05", "usdSym": "BPA7D", "name": "BOPREAL Serie 1-A", "serie": "S1", "maturity": "2027-10-31", "coupon": 0.05, "anchors": [[4,30],[10,31]], "firstCoupon": "2024-10-31", "amortList": [["2027-04-30", 50], ["2027-10-31", 50]] },
+    { "sym": "BPOB7", "isin": "AR0772251226", "emision": "2024-03-01", "usdSym": "BPB7D", "name": "BOPREAL Serie 1-B", "serie": "S1", "maturity": "2027-10-31", "coupon": 0.05, "anchors": [[4,30],[10,31]], "firstCoupon": "2024-10-31", "amortList": [["2027-04-30", 50], ["2027-10-31", 50]] },
+    { "sym": "BPOC7", "isin": "AR0763285209", "emision": "2024-03-01", "usdSym": "BPC7D", "name": "BOPREAL Serie 1-C", "serie": "S1", "maturity": "2027-10-31", "coupon": 0.05, "anchors": [[4,30],[10,31]], "firstCoupon": "2024-10-31", "amortList": [["2027-04-30", 50], ["2027-10-31", 50]], "chart": true, "chartLabel": "BOPREAL S1" },
+    { "sym": "BPOD7", "isin": "AR0314171247", "emision": "2024-03-01", "usdSym": "BPD7D", "name": "BOPREAL Serie 1-D", "serie": "S1", "maturity": "2027-10-31", "coupon": 0.05, "anchors": [[4,30],[10,31]], "firstCoupon": "2024-10-31", "amortList": [["2027-04-30", 50], ["2027-10-31", 50]] },
+    { "sym": "BPOA8", "isin": "AR0029227748", "emision": "2025-06-24", "usdSym": "BPA8D", "name": "BOPREAL Serie 4-A", "serie": "S4", "maturity": "2028-10-31", "coupon": 0.03, "anchors": [[4,30],[10,31]], "firstCoupon": "2025-10-31", "amortList": [["2028-10-31", 100]] },
+    { "sym": "BPOB8", "isin": "AR0868821510", "emision": "2025-06-24", "usdSym": "BPB8D", "name": "BOPREAL Serie 4-B", "serie": "S4", "maturity": "2028-10-31", "coupon": 0.03, "anchors": [[4,30],[10,31]], "firstCoupon": "2025-10-31", "amortList": [["2028-10-31", 100]], "chart": true, "chartLabel": "BOPREAL S4" }
   ],
   "bonds": [
-    { "sym": "AL29", "tpl": "2029", "law": "Ley Arg.", "name": "Bonar 2029" },
-    { "sym": "GD29", "tpl": "2029", "law": "Ley NY",  "name": "Global 2029" },
-    { "sym": "AL30", "tpl": "2030", "law": "Ley Arg.", "name": "Bonar 2030" },
-    { "sym": "GD30", "tpl": "2030", "law": "Ley NY",  "name": "Global 2030" },
-    { "sym": "AL35", "tpl": "2035", "law": "Ley Arg.", "name": "Bonar 2035" },
-    { "sym": "GD35", "tpl": "2035", "law": "Ley NY",  "name": "Global 2035" },
-    { "sym": "AE38", "tpl": "2038", "law": "Ley Arg.", "name": "Bonar 2038" },
-    { "sym": "GD38", "tpl": "2038", "law": "Ley NY",  "name": "Global 2038" },
-    { "sym": "AL41", "tpl": "2041", "law": "Ley Arg.", "name": "Bonar 2041" },
-    { "sym": "GD41", "tpl": "2041", "law": "Ley NY",  "name": "Global 2041" },
-    { "sym": "GD46", "tpl": "2046", "law": "Ley NY",  "name": "Global 2046" }
+    { "sym": "AL29", "isin": "ARARGE3209Y4", "tpl": "2029", "law": "Ley Arg.", "name": "Bonar 2029" },
+    { "sym": "GD29", "isin": "US040114HX11", "tpl": "2029", "law": "Ley NY",  "name": "Global 2029" },
+    { "sym": "AL30", "isin": "ARARGE3209S6", "tpl": "2030", "law": "Ley Arg.", "name": "Bonar 2030" },
+    { "sym": "GD30", "isin": "US040114HS26", "tpl": "2030", "law": "Ley NY",  "name": "Global 2030" },
+    { "sym": "AL35", "isin": "ARARGE3209T4", "tpl": "2035", "law": "Ley Arg.", "name": "Bonar 2035" },
+    { "sym": "GD35", "isin": "US040114HT09", "tpl": "2035", "law": "Ley NY",  "name": "Global 2035" },
+    { "sym": "AE38", "isin": "ARARGE3209U2", "tpl": "2038", "law": "Ley Arg.", "name": "Bonar 2038" },
+    { "sym": "GD38", "isin": "US040114HU71", "tpl": "2038", "law": "Ley NY",  "name": "Global 2038" },
+    { "sym": "AL41", "isin": "ARARGE3209V0", "tpl": "2041", "law": "Ley Arg.", "name": "Bonar 2041" },
+    { "sym": "GD41", "isin": "US040114HV54", "tpl": "2041", "law": "Ley NY",  "name": "Global 2041" },
+    { "sym": "GD46", "isin": "US040114HW38", "tpl": "2046", "law": "Ley NY",  "name": "Global 2046" }
   ]
 }
