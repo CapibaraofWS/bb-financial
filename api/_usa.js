@@ -113,6 +113,21 @@ async function calendario() {
 const IPC_RUBROS = [['SAF11', 'Alimentos en el hogar'], ['SEFV', 'Comidas fuera del hogar'], ['SA0E', 'Energía'], ['SETB01', 'Nafta'], ['SEHF01', 'Electricidad'],
   ['SAH1', 'Vivienda (alquileres)'], ['SAM', 'Salud'], ['SAS4', 'Servicios de transporte'], ['SETA01', 'Autos nuevos'], ['SETA02', 'Autos usados'],
   ['SAA', 'Ropa'], ['SAR', 'Recreación'], ['SAE', 'Educación y comunicaciones'], ['SACL1E', 'Bienes sin alimentos ni energía'], ['SASLE', 'Servicios sin energía']];
+// ---- Universidad de Michigan: su propia web publica el mes antes que FRED, que lleva un mes de atraso por la licencia
+// (el 10/12/2026 FRED seguía en octubre y Michigan ya tenía noviembre). Se agregan a FRED los meses que le faltan.
+const MESES_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+async function conMichigan(serieFred, archivo, col) {
+  const t = await fetch('https://www.sca.isr.umich.edu/files/' + archivo, { headers: UA, signal: AbortSignal.timeout(6000) }).then(r => (r.ok ? r.text() : '')).catch(() => '');
+  const ult = (serieFred.at(-1) || { f: '' }).f, extra = [];
+  for (const c of t.split(/\r?\n/).map(l => l.split(','))) {
+    const m = MESES_EN.indexOf((c[0] || '').trim()), v = parseFloat(c[col]);
+    if (m < 0 || !/^\d{4}$/.test((c[1] || '').trim()) || !Number.isFinite(v)) continue;
+    const f = c[1].trim() + '-' + String(m + 1).padStart(2, '0') + '-01';
+    if (f > ult) extra.push({ f, v });
+  }
+  return serieFred.concat(extra.sort((a, b) => (a.f < b.f ? -1 : 1)));
+}
+
 async function precios() {
   const ids = ['CUUR0000SA0', 'CUSR0000SA0', 'CUUR0000SA0L1E', 'CUSR0000SA0L1E', 'WPUFD4', 'WPSFD4', 'WPUFD49104',
     ...IPC_RUBROS.flatMap(([k]) => ['CUUR0000' + k, 'CUSR0000' + k])];
@@ -120,7 +135,7 @@ async function precios() {
   const [b, pce, t5, mich] = await Promise.all([
     bls(ids, 2016),
     bea('T20804', 'M', ['1', '25', '28'], Array.from({ length: anio() - 2015 }, (_, i) => 2016 + i)).catch(() => null),
-    fred('T5YIE', hace2).catch(() => []), fred('MICH', '2016-01-01').catch(() => []),
+    fred('T5YIE', hace2).catch(() => []), fred('MICH', '2016-01-01').catch(() => []).then(s => conMichigan(s, 'tbmpx1px5.csv', 2)),
   ]);
   return {
     ipc: { nsa: b.CUUR0000SA0, sa: b.CUSR0000SA0 }, nucleo: { nsa: b.CUUR0000SA0L1E, sa: b.CUSR0000SA0L1E },
@@ -152,17 +167,46 @@ async function empleo() {
 }
 
 // ---- Resumen: PBI (BEA), tasas (FRED) y deuda y déficit (Tesoro). Precios y empleo los toma de sus modos.
+// ---- Rango de la Fed recién decidido. El nuevo rige desde el día siguiente a la reunión y FRED lo carga un día después de eso
+// (el 10/12/2026 seguía en 3,75-4% con la suba del 9/12 ya anunciada). Se lee el último comunicado del FOMC, que sale a las
+// 14 h de Washington el día de la reunión, y si trae otro rango se agrega desde el día siguiente.
+const fraccion = s => s.split('-').reduce((a, p) => a + (p.includes('/') ? p.split('/')[0] / p.split('/')[1] : +p), 0);
+async function comunicadoFed() {
+  const rss = await fetch('https://www.federalreserve.gov/feeds/press_monetary.xml', { signal: AbortSignal.timeout(6000), headers: UA }).then(r => (r.ok ? r.text() : ''));
+  const item = [...rss.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => m[1]).find(t => /issues FOMC statement/i.test(t));
+  const link = item && (item.match(/(https:\/\/www\.federalreserve\.gov\/newsevents\/pressreleases\/monetary\d{8}a\.htm)/) || [])[1];
+  if (!link) return null;
+  const html = await fetch(link, { signal: AbortSignal.timeout(6000), headers: UA }).then(r => (r.ok ? r.text() : ''));
+  // A veces escriben "4‑1/4" con un guion que no se corta (U+2011) o con entidades: se normaliza antes de leer
+  const t = html.replace(/<[^>]+>/g, ' ').replace(/&#8209;|&#x2011;|&ndash;|&#8211;|[‐-―−]/gi, '-').replace(/&nbsp;|&#160;/gi, ' ').replace(/\s+/g, ' ');
+  const m = t.match(/target range for the federal funds rate (?:at|by [\d\/-]+ percentage points? to) (\d+(?:-\d\/\d)?) to (\d+(?:-\d\/\d)?) percent/i);
+  if (!m) return null;
+  const d = link.match(/monetary(\d{4})(\d\d)(\d\d)a/);
+  return { fecha: d[1] + '-' + d[2] + '-' + d[3], piso: fraccion(m[1]), techo: fraccion(m[2]), url: link };
+}
+// Agrega el rango del comunicado a las series de FRED si es más nuevo y distinto del último dato
+function rangoAlDia(techo, piso, c) {
+  const ut = techo.at(-1), up = piso.at(-1);
+  if (!c || !ut || !up) return null;
+  const desde = new Date(Date.parse(c.fecha + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+  if (desde <= ut.f || (c.techo === ut.v && c.piso === up.v)) return null;
+  techo.push({ f: desde, v: c.techo }); piso.push({ f: desde, v: c.piso });
+  return { desde, comunicado: c.url };
+}
+
 async function resumen() {
   const anios = [anio() - 3, anio() - 2, anio() - 1, anio()], hace = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
-  const [pbi, real, nominal, sup, inf, d10, d2, deuda, mts] = await Promise.all([
+  const [pbi, real, nominal, sup, inf, d10, d2, deuda, mts, com] = await Promise.all([
     bea('T10101', 'Q', ['1'], anios), bea('T10106', 'Q', ['1'], anios), bea('T10105', 'Q', ['1'], anios),
     fred('DFEDTARU', hace(800)), fred('DFEDTARL', hace(800)), fred('DGS10', hace(800)), fred('DGS2', hace(800)),
     tesoro('v2/accounting/od/debt_to_penny', 'sort=-record_date&page[size]=400&fields=record_date,tot_pub_debt_out_amt,debt_held_public_amt,intragov_hold_amt'),
     tesoro('v1/accounting/mts/mts_table_1', 'sort=-record_date&page[size]=60'),
+    comunicadoFed().catch(() => null),
   ]);
+  const nuevo = rangoAlDia(sup, inf, com);
   return {
     pbi: { variacion: pbi['1'], real: real['1'], nominal: nominal['1'], revisado: pbi.revisado },
-    fed: { techo: sup, piso: inf }, bonos: { d10, d2 },
+    fed: { techo: sup, piso: inf, ...(nuevo ? { comunicado: nuevo } : {}) }, bonos: { d10, d2 },
     deuda: deudaDiaria(deuda),
     fiscal: mtsMeses(mts),
   };
@@ -244,7 +288,7 @@ async function actividad() {
     bea('T20600', 'M', ['35', '37'], anios),
     bea('T20806', 'M', ['1'], anios).catch(() => null),
     beaEstados().catch(() => null),
-    f('INDPRO'), f('TCU'), f('RSAFS'), f('RRSFS'), f('UMCSENT'), f('HOUST'), fred('GDPNOW', '2024-01-01').catch(() => []),
+    f('INDPRO'), f('TCU'), f('RSAFS'), f('RRSFS'), f('UMCSENT').then(s => conMichigan(s, 'tbmics.csv', 2)), f('HOUST'), fred('GDPNOW', '2024-01-01').catch(() => []),
   ]);
   return {
     pbi: { pbi: aportes['1'], consumo: aportes['2'], inversion: aportes['8'], inventarios: aportes['14'], exportacionesNetas: aportes['15'], gobierno: aportes['22'], revisado: aportes.revisado },
@@ -264,6 +308,7 @@ async function tasas() {
     tesoro('v2/accounting/od/avg_interest_rates', 'sort=-record_date&page[size]=200&filter=security_desc:eq:Total Marketable').catch(() => []),
   ]);
   const [techo, piso, efectiva, sofr, real10, inflacion10, d10y2, d10y3m, hipoteca, hy, ig, balance] = diarias;
+  rangoAlDia(techo, piso, await comunicadoFed().catch(() => null));
   const [fedfunds, gs2, gs10, tb3, recesion, hipotecaM, hyM, igM, balanceM, realM] = mensuales;
   const corta = s => s.map(x => ({ p: x.f.slice(0, 7), v: x.v }));
   // La curva: el último dato de cada plazo y el de hace un mes y un año (el último día hábil anterior a esa fecha)
@@ -335,13 +380,22 @@ async function censoComercio() {
 // El Census es mensual y a veces tarda o no contesta: se guarda el último resultado completo y se renueva cada 12 horas
 async function censoGuardado() {
   const g = JSON.parse(await redis(['GET', 'usa:censo']) || 'null');
-  if (g && Date.now() - g.t < 12 * 3600e3) return g.d;
+  if (g && Date.now() - g.t < 12 * 3600e3) return g.err ? { ...g.d, revision: g.err } : g.d;
   try {
     const d = await censoComercio();
-    if (d.argentina.productosExp.length && d.argentina.productosImp.length) await redis(['SET', 'usa:censo', JSON.stringify({ t: Date.now(), d }), 'EX', String(90 * 86400)]);
-    else if (g) return g.d;
+    // Si el detalle por producto no contestó, se actualizan igual los meses y los países, con los productos de la vez anterior
+    if (!(d.argentina.productosExp.length && d.argentina.productosImp.length) && g && g.d.argentina) {
+      d.argentina.productosExp = g.d.argentina.productosExp; d.argentina.productosImp = g.d.argentina.productosImp;
+      d.argentina.productosHasta = g.d.argentina.productosHasta || g.d.hasta;
+    }
+    if (d.argentina.productosExp.length) await redis(['SET', 'usa:censo', JSON.stringify({ t: Date.now(), d }), 'EX', String(90 * 86400)]);
     return d;
-  } catch (e) { return g ? g.d : { error: errCenso(e) }; }
+  } catch (e) {
+    // Se guarda por qué no se pudo renovar (se ve en la respuesta como "revision") y se vuelve a probar en una hora
+    const err = { fecha: new Date().toISOString(), error: errCenso(e) };
+    if (g) await redis(['SET', 'usa:censo', JSON.stringify({ ...g, t: Date.now() - 11 * 3600e3, err }), 'EX', String(90 * 86400)]);
+    return g ? { ...g.d, revision: err } : { error: err.error };
+  }
 }
 async function comercio() {
   const d = '2016-01-01', f = (id, m) => fred(id, d, m).catch(() => []), anios = [anio() - 3, anio() - 2, anio() - 1, anio()];
