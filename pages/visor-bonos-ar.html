@@ -410,10 +410,12 @@
       }
       return out;
     }
+    // Tasa del cupón que se paga en la fecha d. Cada escalón [hasta, tasa] rige para los períodos que terminan
+    // hasta esa fecha inclusive: el pago del 09/07/2027 corresponde al semestre ene–jul 2027 y devenga la tasa vieja
     function couponRate(periods, d) {
       const dt = new Date(d);
       let r = periods[periods.length-1][1];
-      for (const [until, rate] of periods) { if (until === 'end') { r = rate; break; } if (dt < new Date(until)) { r = rate; break; } }
+      for (const [until, rate] of periods) { if (until === 'end') { r = rate; break; } if (dt <= new Date(until)) { r = rate; break; } }
       return r;
     }
     // Construye flujos futuros [{t, cf}] por 100 de nominal original
