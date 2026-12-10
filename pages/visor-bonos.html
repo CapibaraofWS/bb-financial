@@ -657,6 +657,7 @@
       }
     }
 
+    const fechaAR = f => (/^\d{4}-\d{2}-\d{2}$/.test(f || '') ? f.split('-').reverse().join('/') : f);   // dd/mm/aaaa
     // ===== RENDER CARDS =====
     // opts.format: 'pct' (default — N.NN%) | 'bps' (N bps, FRED publica el OAS en %) | 'pb' (diferencia entre tasas: +14 pb)
     function renderCardGrid(containerId, items, source, opts) {
@@ -695,11 +696,11 @@
         const sub = document.createElement('p'); sub.className = 'yc-sub';
         if (d && Number.isFinite(d.value) && Number.isFinite(d.prev)) {
           const delta = d.value - d.prev;
-          sub.textContent = formatDelta(delta) + ' vs día prev. (' + d.date + ')';
+          sub.textContent = formatDelta(delta) + ' vs día prev. (' + fechaAR(d.date) + ')';
           if (delta > 0) sub.classList.add('up');
           else if (delta < 0) sub.classList.add('down');
         } else if (d && d.date) {
-          sub.textContent = 'Última obs: ' + d.date;
+          sub.textContent = 'Última obs: ' + fechaAR(d.date);
         } else {
           sub.textContent = 'Sin dato';
         }
