@@ -634,10 +634,10 @@
     function renderScatter() {
       // Con TIR negativa (cotiza por encima de lo que le queda por pagar) no se dibuja: aplastaría el gráfico. Queda en la tabla
       const negativos = bonds.filter(b => isFinite(b.ytm) && b.ytm < 0);
-      const valid = bonds.filter(b => isFinite(b.ytm) && b.ytm >= 0 && isFinite(b.mac));
+      const valid = bonds.filter(b => isFinite(b.ytm) && b.ytm >= 0 && isFinite(b.mod));
       const sub = document.getElementById('scatter-sub');
       if (!valid.length) { sub.textContent = 'Sin datos de precio disponibles.'; return; }
-      sub.textContent = `${valid.length} bonos · TIR anual (USD) vs duration de Macaulay · regresión cuadrática sobre el canje`;
+      sub.textContent = `${valid.length} bonos · TIR anual (USD) vs duration modificada · regresión cuadrática sobre el canje`;
 
       // Las clases de una misma serie BOPREAL tienen exactamente el mismo flujo de fondos,
       // así que caerían una encima de otra: en el gráfico va una sola por serie.
@@ -652,11 +652,12 @@
         nota.innerHTML = (bopValid.length > bopEnChart.length
           ? `En la tabla vas a ver <strong>${bopValid.length} BOPREAL</strong> pero en el gráfico hay <strong>${bopEnChart.length} rombos</strong>, uno por serie. No falta ninguno: ${detalle}. Las clases de una misma serie tienen <strong>exactamente el mismo flujo de fondos</strong> y sólo se diferencian por la opción de rescate anticipado, así que caerían todas en el mismo punto. Graficamos la clase más operada de cada serie y el resto queda en el ladder de abajo.`
           : '') + (negativos.length
-          ? ` <strong>${negativos.map(b => b.sym).join(', ')}</strong> no ${negativos.length > 1 ? 'aparecen' : 'aparece'} en el gráfico: ${negativos.length > 1 ? 'cotizan' : 'cotiza'} por encima de lo que le queda por pagar y la TIR al vencimiento da negativa. ${negativos.length > 1 ? 'Están' : 'Está'} en la tabla.`
+          ? ` <strong>${negativos.map(b => b.sym).join(', ')}</strong> no ${negativos.length > 1 ? 'aparecen' : 'aparece'} en el gráfico: ${negativos.length > 1 ? 'cotizan por encima de lo que les queda' : 'cotiza por encima de lo que le queda'} por pagar y la TIR al vencimiento da negativa. ${negativos.length > 1 ? 'Están' : 'Está'} en la tabla.`
           : '');
       }
 
-      const pts = valid.map(b => ({ x: b.mac, y: b.ytm*100, sym: b.chartLabel || b.sym, law: b.law, kind: b.kind, chart: b.chart }));
+      // Duration modificada, como en la solapa Curvas (window.BBCurvasUSD): mide cuánto cae el precio si sube la TIR
+      const pts = valid.map(b => ({ x: b.mod, y: b.ytm*100, sym: b.chartLabel || b.sym, law: b.law, kind: b.kind, chart: b.chart }));
       const ny   = pts.filter(p=>p.kind==='canje' && p.law.includes('NY'));
       const arg  = pts.filter(p=>p.kind==='canje' && p.law.includes('Arg'));
       const bull = pts.filter(p=>p.kind==='bullet');
@@ -690,10 +691,10 @@
           layout:{padding:{right:padRight(), top:10}},
           plugins:{
             legend:{labels:{color:'#7a8599',font:{family:'DM Mono',size:11},filter:i=>i.text!=='Curva (regresión)'}},
-            tooltip:{callbacks:{label:c=>c.raw.sym?`${c.raw.sym}: TIR ${fmt(c.raw.y)}% · dur ${fmt(c.raw.x)}`:''}}
+            tooltip:{callbacks:{label:c=>c.raw.sym?`${c.raw.sym}: TIR ${fmt(c.raw.y)}% · dur. mod. ${fmt(c.raw.x)}`:''}}
           },
           scales:{
-            x:{min:xLo,title:{display:true,text:'Duration (años)',color:'#7a8599',font:{family:'DM Mono',size:11}},ticks:{color:'#7a8599',font:{family:'DM Mono',size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+            x:{min:xLo,title:{display:true,text:'Duration modificada',color:'#7a8599',font:{family:'DM Mono',size:11}},ticks:{color:'#7a8599',font:{family:'DM Mono',size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
             y:{min:yMin,max:yMax,title:{display:true,text:'TIR anual USD (%)',color:'#7a8599',font:{family:'DM Mono',size:11}},ticks:{color:'#7a8599',font:{family:'DM Mono',size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}}
           }
         },
