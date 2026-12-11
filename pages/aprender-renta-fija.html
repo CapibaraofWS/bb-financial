@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- Google tag (gtag.js) -->
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-1SF925SGNN');
+    // gtag.js (176 KB) se baja despues de que la pagina cargo, para no competir con el primer pintado
+    addEventListener('load', function(){ setTimeout(function(){ var s=document.createElement('script'); s.async=true; s.src='https://www.googletagmanager.com/gtag/js?id=G-1SF925SGNN'; document.head.appendChild(s); }, 1500); });
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google-adsense-account" content="ca-pub-4539395552565638">
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png" />
+  <link rel="apple-touch-icon" href="/assets/favicon-180.png" />
+  <title>Aprender renta fija: bonos paso a paso, con un caso real — BB Finanzas</title>
+  <meta name="description" content="Qué es un bono, cómo se leen el precio, la TIR, la duration y los spreads, en cinco niveles. Después, todo aplicado al AL30 y a una nota del Tesoro de EE.UU. con los datos de hoy." />
+  <meta name="keywords" content="aprender renta fija, qué es un bono, TIR de un bono, duration, paridad, valor técnico, AL30, GD30, ley argentina ley Nueva York, spread, riesgo país" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://www.bbfinanzas.com.ar/pages/aprender-renta-fija" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="BB Finanzas" />
+  <meta property="og:title" content="Aprender renta fija: bonos paso a paso, con un caso real" />
+  <meta property="og:description" content="Cinco niveles, de qué es un bono a leer el mercado, y un caso práctico con el AL30 y una nota del Tesoro de EE.UU. con los datos de hoy." />
+  <meta property="og:url" content="https://www.bbfinanzas.com.ar/pages/aprender-renta-fija" />
+  <meta property="og:image" content="https://www.bbfinanzas.com.ar/img/banner-bb-finanzas-web.jpg?v=2" />
+  <meta property="og:locale" content="es_AR" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Aprender renta fija: bonos paso a paso, con un caso real" />
+  <meta name="twitter:description" content="Cinco niveles, de qué es un bono a leer el mercado, y un caso práctico con el AL30 y una nota del Tesoro de EE.UU. con los datos de hoy." />
+  <meta name="twitter:image" content="https://www.bbfinanzas.com.ar/img/banner-bb-finanzas-web.jpg?v=2" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"LearningResource","name":"Aprender renta fija: bonos paso a paso, con un caso real","url":"https://www.bbfinanzas.com.ar/pages/aprender-renta-fija","inLanguage":"es-AR","learningResourceType":"Guía","educationalLevel":"Inicial a intermedio","teaches":["Qué es un bono","Precio, valor técnico y paridad","TIR y rendimiento corriente","Duration y convexidad","Ley argentina y ley de Nueva York","Spreads y riesgo país"],"author":{"@type":"Person","@id":"https://www.bbfinanzas.com.ar/#bruno","name":"Bruno Behr","url":"https://www.bbfinanzas.com.ar/pages/sobre-el-proyecto"},"publisher":{"@type":"Organization","name":"BB Finanzas","url":"https://www.bbfinanzas.com.ar/"}}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+    {"@type":"Question","name":"¿Qué es la TIR de un bono?","acceptedAnswer":{"@type":"Answer","text":"Es la tasa que iguala el precio que se paga hoy con el valor presente de todos los pagos futuros del bono, cupones y amortizaciones. Es el rendimiento anual que se obtiene si el bono se mantiene hasta el vencimiento, se cobra todo lo prometido y lo cobrado se reinvierte a esa misma tasa."}},
+    {"@type":"Question","name":"¿Qué diferencia hay entre un Bonar y un Global?","acceptedAnswer":{"@type":"Answer","text":"Tienen el mismo emisor, el Estado argentino, y una jurisdicción distinta. Los Bonares (AL) se rigen por ley argentina y los Globales (GD) por ley de Nueva York. Como el país puede cambiar su propia ley y no la de Nueva York, el mercado suele pedirles más rendimiento a los Bonares."}},
+    {"@type":"Question","name":"¿Cuándo pagan los Bonares y Globales?","acceptedAnswer":{"@type":"Answer","text":"Los bonos del canje de 2020 pagan dos veces por año, el 9 de enero y el 9 de julio. Si esa fecha cae en un día no hábil, el pago pasa al día hábil siguiente."}}
+  ]}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://www.bbfinanzas.com.ar/"},{"@type":"ListItem","position":2,"name":"Bonos AR","item":"https://www.bbfinanzas.com.ar/pages/visor-bonos-ar"},{"@type":"ListItem","position":3,"name":"Aprender renta fija","item":"https://www.bbfinanzas.com.ar/pages/aprender-renta-fija"}]}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="../css/styles.css?v=20" />
+  <style>
+    .ap-wrap { max-width: 860px; margin: 0 auto; }
+    .ap-intro { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.4rem; margin-bottom: 1.25rem; font-size: 0.92rem; color: var(--text-read, var(--text-muted)); line-height: 1.7; }
+    .ap-intro p { margin: 0 0 0.6rem; } .ap-intro p:last-child { margin: 0; }
+    .ap-indice { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 2rem; padding: 0; list-style: none; }
+    .ap-indice a { display: inline-flex; align-items: center; min-height: 40px; padding: 0.4rem 0.85rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card); color: var(--text-muted); font-size: 0.84rem; text-decoration: none; }
+    .ap-indice a:hover { border-color: var(--border-hover); color: var(--text); }
+    .ap-indice .ap-pr { border-color: rgba(74,222,154,0.35); color: var(--accent); }
+    .ap-nivel { margin: 0 0 2.4rem; scroll-margin-top: 80px; }
+    .ap-nivel > h2 { font-family: var(--font-display); font-size: 1.55rem; margin: 0 0 0.35rem; color: var(--text); }
+    .ap-nivel > h2 span { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.3rem; }
+    .ap-nivel > p { font-size: 0.92rem; color: var(--text-read, var(--text-muted)); line-height: 1.7; margin: 0 0 1rem; }
+    .acc-item { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 0.7rem; overflow: hidden; background: var(--bg-card); }
+    .acc-item summary { padding: 1rem 1.25rem; cursor: pointer; font-family: var(--font-display); font-size: 1.04rem; color: var(--text); list-style: none; min-height: 44px; }
+    .acc-item summary::-webkit-details-marker { display: none; }
+    .acc-item summary::after { content: '+'; float: right; font-family: var(--font-mono); color: var(--text-subtle); }
+    .acc-item[open] summary::after { content: '−'; }
+    .acc-item[open] summary { border-bottom: 1px solid var(--border); color: var(--accent); }
+    .acc-body { padding: 1.1rem 1.25rem; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7; }
+    .acc-body p { margin: 0 0 0.7rem; } .acc-body p:last-child { margin-bottom: 0; }
+    .acc-body ul { margin: 0 0 0.7rem; padding-left: 1.15rem; } .acc-body li { margin-bottom: 0.3rem; }
+    .acc-body code { background: var(--bg); padding: 0.05rem 0.4rem; border-radius: 4px; font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent); }
+    .acc-body a, .ap-paso a, .ap-intro a, .ap-check a { color: var(--accent); text-decoration: none; border-bottom: 1px dashed rgba(74,222,154,0.4); }
+    .ap-tq { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0.15rem 0.9rem; margin: 0 0 0.6rem; }
+    .ap-tq dt { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-subtle); padding-top: 0.3rem; }
+    .ap-tq dd { margin: 0 0 0.45rem; }
+    @media (max-width: 560px) { .ap-tq { grid-template-columns: 1fr; } .ap-tq dd { margin-bottom: 0.7rem; } }
+    .cite { display: block; margin-top: 0.6rem; font-size: 0.75rem; color: var(--text-subtle); font-style: italic; }
+    .vivo { font-family: var(--font-mono); color: var(--accent); font-weight: 500; white-space: nowrap; }
+    .ap-vivo { font-size: 0.76rem; color: var(--text-subtle); margin: 0.4rem 0 0; }
+    .ap-quiz { border: 1px dashed rgba(74,222,154,0.3); border-radius: 12px; padding: 0.9rem 1.1rem 0.4rem; margin-top: 1rem; background: rgba(74,222,154,0.03); }
+    .ap-quiz h3 { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.6rem; }
+    .ap-quiz details { border-top: 1px solid var(--border); padding: 0.55rem 0; }
+    .ap-quiz summary { cursor: pointer; font-size: 0.9rem; color: var(--text); min-height: 36px; display: flex; align-items: center; }
+    .ap-quiz details p { font-size: 0.86rem; color: var(--text-muted); line-height: 1.65; margin: 0.4rem 0 0.2rem; }
+    .ap-parte { font-family: var(--font-display); font-size: 1.9rem; color: var(--text); margin: 3rem 0 0.4rem; scroll-margin-top: 80px; }
+    .ap-paso { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem 1.4rem; margin-bottom: 1rem; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7; }
+    .ap-paso h3 { font-family: var(--font-display); font-size: 1.15rem; color: var(--text); margin: 0 0 0.6rem; }
+    .ap-paso h3 span { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-right: 0.5rem; }
+    .ap-paso p { margin: 0 0 0.7rem; } .ap-paso p:last-child { margin-bottom: 0; }
+    .ap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; margin: 0.2rem 0 0.9rem; }
+    .ap-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.85rem; }
+    .ap-stat span { display: block; font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-subtle); margin-bottom: 0.25rem; }
+    .ap-stat b { font-family: var(--font-mono); font-size: 1.05rem; color: var(--text); font-weight: 500; }
+    .ap-tabla { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin: 0.3rem 0 0.8rem; }
+    .ap-tabla th { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-subtle); font-weight: 400; text-align: right; padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--border); }
+    .ap-tabla td { font-family: var(--font-mono); text-align: right; padding: 0.45rem 0.55rem; border-bottom: 1px solid rgba(255,255,255,0.05); white-space: nowrap; }
+    .ap-tabla th:first-child, .ap-tabla td:first-child { text-align: left; }
+    @media (max-width: 560px) { .ap-tabla { font-size: 0.76rem; } .ap-tabla th, .ap-tabla td { padding: 0.4rem 0.35rem; } }
+    .ap-rango { width: 100%; accent-color: var(--accent); min-height: 36px; }
+    .ap-sim { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; margin: 0.4rem 0 0.8rem; }
+    .ap-sim label { display: block; font-size: 0.86rem; color: var(--text); margin-bottom: 0.2rem; }
+    .ap-sim output { display: block; font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; margin-top: 0.4rem; }
+    .ap-obs { list-style: none; margin: 0; padding: 0; }
+    .ap-obs li { padding: 0.7rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .ap-obs li:last-child { border-bottom: none; }
+    .ap-obs strong { color: var(--text); }
+    .ap-obs em { display: block; font-style: normal; color: var(--text-subtle); font-size: 0.84rem; margin-top: 0.2rem; }
+    .ap-check { margin: 0; padding-left: 1.15rem; } .ap-check li { margin-bottom: 0.55rem; } .ap-check strong { color: var(--text); }
+    .ap-aviso { background: rgba(255,184,77,0.06); border: 1px solid rgba(255,184,77,0.22); border-radius: 10px; padding: 0.9rem 1.1rem; font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; margin-top: 0.9rem; }
+    .ap-mas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
+    .ap-mas a { display: block; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1rem; color: var(--text); text-decoration: none; font-size: 0.9rem; }
+    .ap-mas a small { display: block; color: var(--text-subtle); font-size: 0.78rem; margin-top: 0.2rem; }
+    .ap-mas a:hover { border-color: var(--border-hover); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="../" class="logo" aria-label="BB Finanzas - Inicio"><img src="../assets/logo-bb.svg" alt="BB Finanzas" class="logo-img" width="148" height="38" /></a>
+      <nav class="main-nav">
+        <a href="../" class="nav-link">Inicio</a>
+        <a href="calculadoras" class="nav-link">Calculadoras</a>
+        <a href="empezar-a-invertir" class="nav-link">Empezar a invertir</a>
+        <a href="inflacion" class="nav-link">Inflación</a>
+        <a href="comparador-plazos-fijos" class="nav-link">Plazo fijo</a>
+        <a href="comparador-tasas" class="nav-link">Tasas</a>
+        <a href="comparador-dolares" class="nav-link">Dólar</a>
+        <a href="agenda-ar" class="nav-link">Agenda AR</a>
+        <a href="visor-bonos-ar" class="nav-link">Bonos AR</a>
+        <a href="datos" class="nav-link">Mercados globales</a>
+        <a href="panel-argentina" class="nav-link">Panel Argentina</a>
+        <a href="blog" class="nav-link">Blog</a>
+        <a href="atlas" class="nav-link">Atlas</a>
+        <a href="sobre-el-proyecto" class="nav-link">Sobre el proyecto</a>
+        <a href="contacto" class="nav-link">Contacto</a>
+      </nav>
+      <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <p class="page-breadcrumb"><a href="../">Inicio</a><span>/</span><a href="visor-bonos-ar">Bonos AR</a><span>/</span>Aprender renta fija</p>
+        <h1 class="page-title">Aprender renta fija</h1>
+        <p class="page-subtitle">De qué es un bono a leer el mercado, en cinco niveles. Después, todo aplicado a un bono real, el AL30, y a una nota del Tesoro de EE.UU., con los datos de hoy.</p>
+      </div>
+    </section>
+
+    <div class="container" style="padding-top:1.5rem;padding-bottom:5rem">
+      <div class="ap-wrap">
+
+        <div class="ap-intro">
+          <p><strong>Cómo usar esta guía.</strong> Cada nivel tiene temas cortos, con una idea por bloque: qué es, cómo se calcula y un ejemplo. Al final de cada nivel hay preguntas para chequear lo que aprendiste. Si ya sabés lo básico, empezá por el nivel que te toque.</p>
+          <p>Los números en <span class="vivo">verde</span> salen de los precios de hoy y se actualizan solos. Es una guía educativa: no recomienda comprar ni vender nada.</p>
+        </div>
+
+        <ul class="ap-indice" aria-label="Contenido">
+          <li><a href="#nivel-0">0 · Qué es un bono</a></li>
+          <li><a href="#nivel-1">1 · Precio y rendimiento</a></li>
+          <li><a href="#nivel-2">2 · Riesgo de tasa</a></li>
+          <li><a href="#nivel-3">3 · Los bonos argentinos</a></li>
+          <li><a href="#nivel-4">4 · Comparar y leer el mercado</a></li>
+          <li><a href="#practica" class="ap-pr">Ponelo en práctica: AL30</a></li>
+          <li><a href="#caso-usa" class="ap-pr">Caso EE.UU.: nota a 10 años</a></li>
+          <li><a href="#antes-de-decidir" class="ap-pr">Antes de decidir</a></li>
+        </ul>
+
+        <!-- ===================== NIVEL 0 ===================== -->
+        <section class="ap-nivel" id="nivel-0">
+          <h2><span>Nivel 0</span>Qué es un bono</h2>
+          <p>Lo mínimo para entender todo lo demás: quién presta, quién paga y qué se promete.</p>
+
+          <details class="acc-item" open>
+            <summary>Un bono es un préstamo</summary>
+            <div class="acc-body">
+              <p>Cuando comprás un bono, le prestás plata a quien lo emitió. A cambio, se compromete a devolvértela en fechas fijas, con intereses. Todo eso queda escrito en el prospecto.</p>
+              <dl class="ap-tq">
+                <dt>Emisor</dt><dd>Quién pide prestado: el Tesoro, el Banco Central, una provincia o una empresa.</dd>
+                <dt>Valor nominal (VN)</dt><dd>El capital de referencia sobre el que se calculan los pagos. Los precios se publican cada 100 VN.</dd>
+                <dt>Vencimiento</dt><dd>La fecha del último pago.</dd>
+                <dt>Cupón</dt><dd>El interés: una tasa anual sobre el capital que todavía no se devolvió.</dd>
+                <dt>Amortización</dt><dd>La devolución del capital: toda al final (bono <em>bullet</em>) o en cuotas.</dd>
+              </dl>
+              <p><strong>Ejemplo:</strong> el AL30 es un bono del Tesoro argentino en dólares que vence el 09/07/2030. Paga el 9 de enero y el 9 de julio de cada año y devuelve el capital en cuotas.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Quién emite y en qué moneda</summary>
+            <div class="acc-body">
+              <ul>
+                <li><strong>En dólares:</strong> los Bonares (ley argentina, AL y AE) y los Globales (ley de Nueva York, GD) del Tesoro; los BOPREAL del Banco Central; bonos de provincias y obligaciones negociables de empresas.</li>
+                <li><strong>En pesos:</strong> LECAP y BONCAP (tasa fija), bonos CER (ajustan por inflación), dólar linked (ajustan por el dólar oficial) y bonos TAMAR (tasa variable).</li>
+              </ul>
+              <p>Cada emisor tiene su propio riesgo: no es lo mismo que pague el Tesoro, el Banco Central o una empresa. Y la moneda importa: un bono en dólares no sigue a la inflación en pesos, y uno en pesos no sigue al dólar.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Dónde se compran y cuándo se liquidan</summary>
+            <div class="acc-body">
+              <p>Se compran y venden en el mercado (BYMA) a través de un agente, una ALyC. El precio cambia todo el día, según lo que pidan compradores y vendedores.</p>
+              <p>La operación normal se liquida al día hábil siguiente (<strong>T+1</strong>): pagás y recibís el bono un día hábil después. Las comisiones y los derechos de mercado cambian según el agente; los podés comparar en <a href="brokers">brokers</a>.</p>
+            </div>
+          </details>
+
+          <div class="ap-quiz">
+            <h3>¿Te quedó?</h3>
+            <details><summary>Si un bono amortiza en cuotas, ¿cuándo te devuelven el capital?</summary><p>De a partes, en las fechas que fija el prospecto. El AL30, por ejemplo, devolvió 4% en julio de 2024 y desde ahí devuelve 8% por semestre hasta 2030.</p></details>
+            <details><summary>¿Qué quiere decir que un precio es "cada 100 VN"?</summary><p>Que es lo que cuesta un bono que, al emitirse, prometía 100 de capital. Si el AL30 cotiza a <span class="vivo" data-vivo="al-precio">…</span>, por US$ 100 de valor nominal pagás eso.</p></details>
+          </div>
+        </section>
+
+        <!-- ===================== NIVEL 1 ===================== -->
+        <section class="ap-nivel" id="nivel-1">
+          <h2><span>Nivel 1</span>Precio y rendimiento</h2>
+          <p>Cuánto vale hoy un bono y cuánto rinde. Los ejemplos son del AL30, con el precio de hoy.</p>
+
+          <details class="acc-item">
+            <summary>Valor residual: cuánto capital falta devolver</summary>
+            <div class="acc-body">
+              <p><strong>Qué es:</strong> el capital que todavía no se devolvió, cada 100 VN originales.</p>
+              <p><strong>Cómo se calcula:</strong> 100 menos las amortizaciones que ya se pagaron.</p>
+              <p><strong>Ejemplo:</strong> al AL30 le quedan <span class="vivo" data-vivo="al-residual">…</span> de cada 100: ya devolvió <span class="vivo" data-vivo="al-amortizado">…</span>.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Intereses corridos y valor técnico</summary>
+            <div class="acc-body">
+              <p><strong>Qué es:</strong> los intereses corridos son la parte del próximo cupón que ya se ganó desde el último pago. El valor técnico es lo que el emisor tendría que pagar si rescatara el bono hoy: el capital que falta más esos intereses.</p>
+              <p><strong>Cómo se calcula:</strong> <code>corridos = residual × tasa anual × días desde el último pago / 360</code> (base 30/360, con meses de 30 días) y <code>valor técnico = residual + corridos</code>.</p>
+              <p><strong>Ejemplo:</strong> AL30: <span class="vivo" data-vivo="al-residual">…</span> + <span class="vivo" data-vivo="al-corridos">…</span> = <span class="vivo" data-vivo="al-tecnico">…</span>.</p>
+              <span class="cite">Dumrauf, Análisis cuantitativo de bonos, cap. 5.</span>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Paridad: cuánto paga el mercado sobre el valor técnico</summary>
+            <div class="acc-body">
+              <p><strong>Qué es:</strong> la relación entre el precio y el valor técnico. 100% es "a la par"; menos, "bajo la par"; más, "sobre la par".</p>
+              <p><strong>Cómo se calcula:</strong> <code>paridad = precio / valor técnico</code>.</p>
+              <p><strong>Ejemplo:</strong> AL30: <span class="vivo" data-vivo="al-precio">…</span> / <span class="vivo" data-vivo="al-tecnico">…</span> = <span class="vivo" data-vivo="al-paridad">…</span>. El mercado paga eso de lo que valdría el bono si el Tesoro lo rescatara hoy.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Rendimiento corriente: solo el interés</summary>
+            <div class="acc-body">
+              <p><strong>Qué es:</strong> cuánto rinde en un año el interés del bono sobre lo que pagás por él.</p>
+              <p><strong>Cómo se calcula:</strong> <code>cupón anual / precio</code>, con el cupón sobre el capital que falta.</p>
+              <p><strong>Ejemplo:</strong> AL30: <span class="vivo" data-vivo="al-corriente">…</span>. Es una medida incompleta: no cuenta la ganancia o pérdida de capital ni lo que ganás reinvirtiendo los pagos.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>TIR: el rendimiento si tenés el bono hasta el final</summary>
+            <div class="acc-body">
+              <p><strong>Qué es:</strong> la tasa que iguala el precio de hoy con todos los pagos que faltan, descontados. Es el rendimiento anual si se cumplen tres cosas: tenés el bono hasta el vencimiento, se cobra todo lo prometido y reinvertís cada pago a esa misma tasa.</p>
+              <p><strong>Cómo se calcula:</strong> <code>precio = Σ pago / (1 + TIR)^t</code>, con <em>t</em> en años desde la liquidación. No hay fórmula directa: se prueba con distintas tasas hasta que la suma da el precio.</p>
+              <p><strong>Ejemplo:</strong> el AL30 tiene una TIR de <span class="vivo" data-vivo="al-tir">…</span>, mucho más que su rendimiento corriente (<span class="vivo" data-vivo="al-corriente">…</span>). Cuando un bono cotiza bajo la par, la TIR suma la ganancia de comprar el capital por menos de lo que se va a devolver.</p>
+              <span class="cite">Dumrauf, Análisis cuantitativo de bonos, cap. 3; Fabozzi, Bond Markets, Analysis and Strategies, 8.ª ed., cap. 3.</span>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Precio sucio y corte de cupón</summary>
+            <div class="acc-body">
+              <p>El precio que publica BYMA para los bonos ya incluye los intereses corridos: es un <strong>precio sucio</strong>. Por eso la paridad se calcula contra el valor técnico y no contra el residual solo.</p>
+              <p>Cobra el cupón quien tiene el bono al cierre del día hábil anterior al pago. Con liquidación T+1, eso quiere decir comprarlo como tarde dos días hábiles antes. Cuando se paga el cupón, el precio baja más o menos lo que se pagó.</p>
+            </div>
+          </details>
+
+          <div class="ap-quiz">
+            <h3>¿Te quedó?</h3>
+            <details><summary>Un bono cotiza a 80 y su valor técnico es 100. ¿Cuál es la paridad?</summary><p>80%: cotiza bajo la par.</p></details>
+            <details><summary>Bajo la par, ¿qué es más alto: la TIR o el rendimiento corriente?</summary><p>La TIR, porque además del interés suma la ganancia de capital: pagás menos de lo que te van a devolver.</p></details>
+            <details><summary>¿Por qué la TIR no es una promesa?</summary><p>Porque supone que tenés el bono hasta el final, que se paga todo y que reinvertís a la misma tasa. Si cambia alguna de las tres cosas, el resultado cambia.</p></details>
+          </div>
+        </section>
+
+        <!-- ===================== NIVEL 2 ===================== -->
+        <section class="ap-nivel" id="nivel-2">
+          <h2><span>Nivel 2</span>Riesgo de tasa</h2>
+          <p>Por qué el precio de un bono se mueve aunque el emisor pague todo, y cómo se mide cuánto.</p>
+
+          <details class="acc-item">
+            <summary>Precio y tasa van al revés</summary>
+            <div class="acc-body">
+              <p>Si el mercado le pide más tasa a un bono, los pagos que faltan valen menos hoy y el precio baja. Si le pide menos tasa, el precio sube. Por eso un bono puede perder valor aunque el emisor pague todo: si lo vendés antes del vencimiento, cobrás el precio de ese día.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Duration: cuánto se mueve el precio</summary>
+            <div class="acc-body">
+              <p><strong>Qué es:</strong> la duration de Macaulay es el plazo promedio, en años, en el que cobrás los pagos, ponderado por lo que vale cada uno. La duration modificada dice cuánto cambia el precio, en %, si la TIR sube o baja 1 punto.</p>
+              <p><strong>Cómo se calcula:</strong> <code>Macaulay = Σ t × valor presente del pago / precio</code> y <code>modificada = Macaulay / (1 + TIR)</code>.</p>
+              <p><strong>Ejemplo:</strong> el AL30 tiene una duration de Macaulay de <span class="vivo" data-vivo="al-mac">…</span> años y una modificada de <span class="vivo" data-vivo="al-mod">…</span>: si su TIR sube 1 punto, el precio cae cerca de ese porcentaje. Es baja porque devuelve capital todos los semestres; un bono que devuelve todo al final tiene más duration con el mismo vencimiento.</p>
+              <span class="cite">Dumrauf, Análisis cuantitativo de bonos, cap. 4.</span>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Convexidad: por qué la duration es una aproximación</summary>
+            <div class="acc-body">
+              <p>La duration trata la relación entre precio y tasa como si fuera una recta, pero es una curva. Para cambios grandes de tasa, el precio sube un poco más y baja un poco menos de lo que dice la duration. Esa diferencia es la convexidad. Lo podés probar en el <a href="#paso-5">paso 5 de la práctica</a>.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Riesgo de reinversión y retorno total</summary>
+            <div class="acc-body">
+              <p>La TIR supone que cada pago se reinvierte a la misma tasa. Si las tasas bajan, los cupones se reinvierten a menos; si suben, a más. El <strong>retorno total</strong> suma lo que cobrás, lo que ganás al reinvertirlo y el precio al que vendés, para un plazo que elegís vos.</p>
+              <p>Los bonos que no pagan nada hasta el final (cupón cero, como las LECAP) no tienen riesgo de reinversión. En un bono comprado muy barato, con TIR alta, es probable que los pagos se reinviertan a menos, y el retorno total termine por debajo de la TIR.</p>
+              <span class="cite">Dumrauf, Análisis cuantitativo de bonos, caps. 3 y 5.</span>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>La curva de rendimientos</summary>
+            <div class="acc-body">
+              <p><strong>Qué es:</strong> la TIR de los bonos de un mismo emisor según su plazo o su duration. Lo habitual es que suba con el plazo: más tiempo, más incertidumbre.</p>
+              <p>Cuando el mercado duda de que el emisor pague en los próximos años, la curva se aplana o se invierte: los bonos cortos rinden igual o más que los largos. En la Argentina pasó varias veces; cuando el riesgo baja, la curva tiende a ir hacia la forma habitual.</p>
+              <p>La ves en vivo, con una línea por ley, en el <a href="visor-bonos-ar#curva">visor de bonos en dólares</a>.</p>
+              <span class="cite">Dumrauf, Análisis cuantitativo de bonos, caps. 15 y 16.</span>
+            </div>
+          </details>
+
+          <div class="ap-quiz">
+            <h3>¿Te quedó?</h3>
+            <details><summary>Duration modificada 4: si la TIR sube 2 puntos, ¿cuánto cae el precio, más o menos?</summary><p>Cerca de 8% (4 × 2). Un poco menos, por la convexidad.</p></details>
+            <details><summary>Dos bonos vencen en 2035: uno devuelve todo al final y el otro en cuotas. ¿Cuál es más sensible a la tasa?</summary><p>El que devuelve todo al final: cobrás más tarde, así que su duration es mayor.</p></details>
+          </div>
+        </section>
+
+        <!-- ===================== NIVEL 3 ===================== -->
+        <section class="ap-nivel" id="nivel-3">
+          <h2><span>Nivel 3</span>Los bonos argentinos</h2>
+          <p>Las particularidades de lo que se negocia en la Argentina, en dólares y en pesos.</p>
+
+          <details class="acc-item">
+            <summary>Cupón step-up y amortización: los bonos del canje 2020</summary>
+            <div class="acc-body">
+              <p>Los Bonares y Globales que salieron del canje de 2020 tienen cupón <strong>step-up</strong>: la tasa empieza baja y sube por escalones. El AL30 pagó 0,125% anual hasta julio de 2021, 0,50% hasta julio de 2023 y 0,75% hasta julio de 2027; desde ahí paga 1,75%.</p>
+              <p>Además <strong>amortizan</strong>: devuelven el capital en cuotas semestrales. Por eso, para valuarlos, hay que descontar el flujo completo y no mirar solo el cupón.</p>
+              <p>Cómo se lee el prospecto, campo por campo: <a href="blog/como-leer-prospecto-bono">Cómo leer un prospecto de bono (AL30 paso a paso)</a>.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Ley argentina contra ley de Nueva York (Bonar contra Global)</summary>
+            <div class="acc-body">
+              <p>El AL30 y el GD30 tienen el mismo emisor, pagan lo mismo y en las mismas fechas. Cambia la ley: el AL30 se rige por la ley argentina y el GD30 por la de Nueva York.</p>
+              <p>Con ley extranjera, los conflictos se resuelven en tribunales de afuera, con reglas que el país no puede cambiar. Con ley local, el país puede cambiar su propia ley; Grecia, por ejemplo, lo hizo en 2012 para reestructurar sus bonos de ley local. Por eso el mercado suele pedirle más rendimiento al bono de ley local: hoy, AL30 − GD30 = <span class="vivo" data-vivo="spread-ley">…</span>.</p>
+              <p>No es una regla fija: alrededor de 2012, después de los fallos de Nueva York a favor de los fondos que no entraron a los canjes, la relación se dio vuelta por un tiempo.</p>
+              <span class="cite">Dumrauf, Análisis cuantitativo de bonos, cap. 15; Abbas, Pienkowski y Rogoff (eds.), Sovereign Debt: A Guide for Economists and Practitioners, cap. 2.</span>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Bonos bullet del Tesoro y BOPREAL</summary>
+            <div class="acc-body">
+              <p>Los bonos del Tesoro en dólares más nuevos (como el AO27 o el AN29) pagan un cupón fijo y devuelven todo el capital al vencimiento.</p>
+              <p>Los <strong>BOPREAL</strong> los emite el Banco Central, no el Tesoro: es otro emisor, con otro riesgo. Algunas clases tienen una opción de rescate anticipado a favor del tenedor; por eso pueden cotizar tan caro que la TIR calculada con el flujo puro da negativa.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>En pesos, tasa fija: LECAP y BONCAP (TEM, TNA y TEA)</summary>
+            <div class="acc-body">
+              <p>Son bonos <strong>cero cupón capitalizables</strong>: no pagan nada en el camino y devuelven un único monto al vencimiento, fijado desde la emisión. Lo que rinden sale de comparar ese pago con el precio de hoy.</p>
+              <p><code>TEM = (pago / precio)^(30,4 / días) − 1</code> · <code>TNA = (pago / precio − 1) × 365 / días</code> · <code>TEA = (pago / precio)^(365 / días) − 1</code>. La TEM es la que más se usa para comparar letras. Las ves en el <a href="visor-bonos-ar#pesos">visor, solapa de pesos</a>.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>En pesos, con ajuste: CER y tasa real</summary>
+            <div class="acc-body">
+              <p>Los bonos <strong>CER</strong> ajustan el capital por inflación, con el coeficiente que publica el Banco Central. Su rendimiento se mide como <strong>tasa real</strong>: lo que ganás por encima de la inflación. Una tasa real de 5% quiere decir "inflación más 5%"; si es negativa, el mercado acepta perder un poco contra la inflación a cambio de cubrirse.</p>
+              <p>Una LECAP o BONCAP, en cambio, paga pesos fijos: sabés cuántos pesos cobrás, pero no cuánto van a valer.</p>
+              <span class="cite">Fabozzi, Bond Markets, Analysis and Strategies, 8.ª ed. (bonos ajustados por inflación).</span>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Dólar linked, TAMAR y duales</summary>
+            <div class="acc-body">
+              <ul>
+                <li><strong>Dólar linked:</strong> ajustan el capital por el dólar oficial mayorista y pagan en pesos.</li>
+                <li><strong>TAMAR:</strong> pagan una tasa variable, la TAMAR (el promedio que pagan los bancos privados por plazos fijos de más de mil millones de pesos), más un margen fijo.</li>
+                <li><strong>Duales:</strong> pagan lo que más rinda entre dos opciones, por ejemplo CER o TAMAR.</li>
+              </ul>
+              <p>Los ves comparados en el <a href="visor-bonos-ar#curvas">visor, solapa de curvas</a>.</p>
+            </div>
+          </details>
+
+          <div class="ap-quiz">
+            <h3>¿Te quedó?</h3>
+            <details><summary>El AL30 y el GD30 pagan lo mismo en las mismas fechas. ¿Por qué rinden distinto?</summary><p>Por la ley. El mercado le pide más al AL30 porque, si hubiera problemas, la Argentina puede cambiar su propia ley, y no la de Nueva York.</p></details>
+            <details><summary>¿Cuál sigue a la inflación: una LECAP o un bono CER?</summary><p>El bono CER. La LECAP paga una cantidad fija de pesos.</p></details>
+            <details><summary>¿Cuántos pagos tiene una LECAP?</summary><p>Uno solo, al vencimiento.</p></details>
+          </div>
+        </section>
+
+        <!-- ===================== NIVEL 4 ===================== -->
+        <section class="ap-nivel" id="nivel-4">
+          <h2><span>Nivel 4</span>Comparar y leer el mercado</h2>
+          <p>Las medidas que comparan un bono con otro, y lo que dicen los precios sobre lo que espera el mercado.</p>
+
+          <details class="acc-item">
+            <summary>Spreads y puntos básicos</summary>
+            <div class="acc-body">
+              <p><strong>Qué es:</strong> un spread es la diferencia de rendimiento entre dos bonos. Se mide en puntos básicos (pb): 100 pb = 1 punto de TIR.</p>
+              <ul>
+                <li><strong>De ley:</strong> TIR del Bonar − TIR del Global del mismo vencimiento. Hoy, AL30 − GD30 = <span class="vivo" data-vivo="spread-ley">…</span>.</li>
+                <li><strong>Contra el Tesoro de EE.UU.:</strong> TIR del Global − rendimiento del Tesoro con la misma duration. Es lo que se paga por prestarle a la Argentina en vez de a EE.UU. Hoy, para el GD30: <span class="vivo" data-vivo="spread-ust">…</span>.</li>
+              </ul>
+              <p>El <strong>riesgo país</strong> que se publica todos los días (el índice EMBI de JP Morgan) sigue la misma idea, con una canasta de bonos.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Inflación de equilibrio</summary>
+            <div class="acc-body">
+              <p><strong>Qué es:</strong> la inflación con la que un bono CER y una LECAP o BONCAP del mismo plazo terminan pagando lo mismo.</p>
+              <p>Si la inflación que se publique queda arriba, el CER habría rendido más; si queda abajo, la tasa fija. Es lo que descuentan los precios de hoy, no un pronóstico. La ves por vencimiento en el <a href="visor-bonos-ar#cer">visor, solapa CER</a>.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Dólar implícito</summary>
+            <div class="acc-body">
+              <p>La misma idea con el dólar: el tipo de cambio oficial con el que un bono dólar linked y una tasa fija del mismo plazo terminan pagando lo mismo. Si el dólar oficial termina arriba, el dólar linked habría rendido más.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Cuándo la TIR deja de servir</summary>
+            <div class="acc-body">
+              <p>La TIR se calcula con los pagos del prospecto. Si el mercado cree probable que el emisor no pague, esos pagos quizás no se cobren, y la TIR pasa a ser un número que no se va a cumplir. Dumrauf la llama "ficticia" en ese caso.</p>
+              <p>Por eso una TIR muy alta no es una ganancia segura: es una señal de que el mercado duda del pago. En esos casos importa más cuánto se recuperaría en una reestructuración.</p>
+              <span class="cite">Dumrauf, Análisis cuantitativo de bonos, cap. 14.</span>
+            </div>
+          </details>
+
+          <div class="ap-quiz">
+            <h3>¿Te quedó?</h3>
+            <details><summary>El GD30 rinde 12% y el Tesoro de EE.UU. con la misma duration, 4%. ¿Cuál es el spread?</summary><p>800 pb (8 puntos).</p></details>
+            <details><summary>Un bono rinde 40% en dólares. ¿Qué te dice eso?</summary><p>Que el mercado duda bastante de que pague todo lo prometido. No es una ganancia asegurada.</p></details>
+          </div>
+        </section>
+
+        <!-- ===================== PRÁCTICA ===================== -->
+        <h2 class="ap-parte" id="practica">Ponelo en práctica: el AL30</h2>
+        <div class="ap-intro">
+          <p>Todo lo anterior, aplicado a un bono real con los precios de hoy. Usamos el AL30 porque tiene de todo: cupón que sube por escalones, devolución en cuotas, ley argentina y un gemelo de ley de Nueva York, el GD30. Es un ejemplo para aprender, no una sugerencia de compra.</p>
+          <p id="ap-estado" class="ap-vivo" aria-live="polite">Cargando los precios…</p>
+        </div>
+
+        <div class="ap-paso" id="paso-1">
+          <h3><span>Paso 1</span>Leé el prospecto</h3>
+          <p>Antes de mirar un precio, hay que saber qué promete el bono. Esto es lo que dice el del AL30:</p>
+          <dl class="ap-tq">
+            <dt>Emisor</dt><dd>República Argentina (Tesoro nacional)</dd>
+            <dt>Moneda</dt><dd>Dólares, pagados en el país</dd>
+            <dt>Ley</dt><dd>Argentina. Su gemelo de ley de Nueva York es el GD30.</dd>
+            <dt>Código ISIN</dt><dd id="ap-isin">ARARGE3209S6</dd>
+            <dt>Emisión</dt><dd>04/09/2020, en el canje de deuda</dd>
+            <dt>Vencimiento</dt><dd>09/07/2030</dd>
+            <dt>Fechas de pago</dt><dd>9 de enero y 9 de julio de cada año. Si cae en un día no hábil, se paga el día hábil siguiente.</dd>
+            <dt>Cupón</dt><dd>Step-up: 0,125% anual hasta el pago del 09/07/2021; 0,50% hasta el 09/07/2023; 0,75% hasta el 09/07/2027; 1,75% hasta el final. Siempre sobre el capital que falta.</dd>
+            <dt>Amortización</dt><dd>4% el 09/07/2024 y 8% por semestre desde el 09/01/2025 hasta el 09/07/2030.</dd>
+            <dt>Base de cálculo</dt><dd>30/360</dd>
+            <dt>Norma</dt><dd><a href="https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-381-2020-341172/texto" target="_blank" rel="noopener">Ley 27.556 y Resolución 381/2020 del Ministerio de Economía</a></dd>
+          </dl>
+          <p>Cómo se lee cada campo del prospecto: <a href="blog/como-leer-prospecto-bono">Cómo leer un prospecto de bono (AL30 paso a paso)</a>.</p>
+        </div>
+
+        <div class="ap-paso" id="paso-2">
+          <h3><span>Paso 2</span>Armá el flujo de fondos</h3>
+          <p>Con el prospecto se arma la lista de pagos que faltan, cada 100 VN. El interés de cada semestre es la mitad de la tasa anual sobre el capital que queda.</p>
+          <div id="ap-flujo"><p class="ap-vivo">Cargando…</p></div>
+        </div>
+
+        <div class="ap-paso" id="paso-3">
+          <h3><span>Paso 3</span>Cuánto cuesta hoy</h3>
+          <div id="ap-cuesta"><p class="ap-vivo">Cargando…</p></div>
+        </div>
+
+        <div class="ap-paso" id="paso-4">
+          <h3><span>Paso 4</span>Cuánto rinde</h3>
+          <div id="ap-rinde"><p class="ap-vivo">Cargando…</p></div>
+        </div>
+
+        <div class="ap-paso" id="paso-5">
+          <h3><span>Paso 5</span>Cuánto riesgo: movés la TIR, mirás el precio</h3>
+          <div id="ap-riesgo"><p class="ap-vivo">Cargando…</p></div>
+        </div>
+
+        <div class="ap-paso" id="paso-6">
+          <h3><span>Paso 6</span>La ley: AL30 contra GD30</h3>
+          <div id="ap-ley"><p class="ap-vivo">Cargando…</p></div>
+        </div>
+
+        <div class="ap-paso" id="paso-7">
+          <h3><span>Paso 7</span>Contra el mundo: el GD30 y el Tesoro de EE.UU.</h3>
+          <div id="ap-mundo"><p class="ap-vivo">Cargando…</p></div>
+        </div>
+
+        <div class="ap-paso" id="paso-8">
+          <h3><span>Paso 8</span>Qué se observa y cómo razonarlo</h3>
+          <ul class="ap-obs" id="ap-obs"><li class="ap-vivo">Cargando…</li></ul>
+        </div>
+
+        <!-- ===================== CASO USA ===================== -->
+        <h2 class="ap-parte" id="caso-usa">Caso EE.UU.: una nota del Tesoro a 10 años</h2>
+        <div class="ap-paso">
+          <h3><span>El bono</span>Nota del Tesoro 4,625% con vencimiento en agosto de 2036</h3>
+          <p>Para comparar, un bono del emisor que el mercado usa como referencia de "sin riesgo de no pago": el Tesoro de EE.UU. Es la nota a 10 años que se licitó el 12/08/2026.</p>
+          <dl class="ap-tq">
+            <dt>CUSIP</dt><dd>91282CRF0</dd>
+            <dt>Cupón</dt><dd>4,625% anual, pagado por semestre (US$ 2,3125 cada 100 VN)</dd>
+            <dt>Fechas de pago</dt><dd>15 de febrero y 15 de agosto</dd>
+            <dt>Vencimiento</dt><dd>15/08/2036. Devuelve todo el capital al final (bullet).</dd>
+            <dt>Licitación</dt><dd>12/08/2026, por US$ 42.000 millones. Las ofertas sumaron 2,53 veces ese monto.</dd>
+            <dt>Precio y rendimiento</dt><dd>99,54 cada 100 VN, con un rendimiento de 4,683% anual (convención semestral).</dd>
+          </dl>
+          <p><strong>Dónde está el "prospecto":</strong> el Tesoro de EE.UU. no publica un prospecto por bono. Cada licitación tiene un anuncio y un resultado, que se buscan por CUSIP en <a href="https://www.treasurydirect.gov/auctions/auction-query/" target="_blank" rel="noopener">TreasuryDirect</a>. Las reglas comunes a todas están en la <a href="https://www.ecfr.gov/current/title-31/subtitle-B/chapter-II/subchapter-A/part-356" target="_blank" rel="noopener">Uniform Offering Circular (31 CFR 356)</a>. Datos de la licitación: <a href="https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/treasury-securities-auctions-data" target="_blank" rel="noopener">Fiscal Data del Tesoro</a>.</p>
+          <div id="ap-usa"><p class="ap-vivo">Cargando el rendimiento de hoy…</p></div>
+          <p>Para ir más a fondo con los bonos de EE.UU. (letras, TIPS, teorías de la curva, inmunización y estrategias), está el <a href="visor-bonos#aprender">centro de aprendizaje del visor de EE.UU.</a></p>
+        </div>
+
+        <!-- ===================== ANTES DE DECIDIR ===================== -->
+        <h2 class="ap-parte" id="antes-de-decidir">Antes de decidir: qué mirar</h2>
+        <div class="ap-paso">
+          <p>No hay un bono que le sirva a todo el mundo. Estas son las preguntas que conviene hacerse antes de decidir cualquier cosa:</p>
+          <ol class="ap-check">
+            <li><strong>¿Para qué es la plata y cuándo la vas a necesitar?</strong> Si tenés que vender antes del vencimiento, cobrás el precio de ese día, que puede ser más bajo que el que pagaste. Por eso se suele buscar que el vencimiento coincida con cuándo se necesita la plata.</li>
+            <li><strong>¿En qué moneda la vas a necesitar?</strong> Un bono en dólares no te cubre de la inflación en pesos, y uno en pesos a tasa fija no te cubre del dólar.</li>
+            <li><strong>¿Cuánto podrías ver bajar el precio sin tener que vender?</strong> Mirá la duration: dice cuánto se mueve el precio si cambia la tasa.</li>
+            <li><strong>¿Quién paga y bajo qué ley?</strong> Más TIR quiere decir más riesgo, no un regalo. Mirá el emisor, su historia de pagos y la ley del bono.</li>
+            <li><strong>¿Se puede comprar y vender fácil?</strong> Con poco volumen, o mucha diferencia entre el precio de compra y el de venta, salir puede costar.</li>
+            <li><strong>¿Cuánto te cuesta?</strong> Comisiones, derechos de mercado e impuestos bajan el rendimiento, y cambian según el agente.</li>
+            <li><strong>¿Cuánto de tu plata queda en un solo emisor?</strong> Repartir entre emisores y vencimientos (lo que se llama una "escalera") reduce el golpe si a uno le va mal.</li>
+          </ol>
+          <span class="cite">Thau, The Bond Book, 3.ª ed., caps. 3 y 15; Dumrauf, Análisis cuantitativo de bonos, cap. 5.</span>
+          <div class="ap-aviso"><strong style="color:#ffb84d">Importante:</strong> esta guía es educativa. No es una recomendación de compra o venta ni asesoramiento financiero. Los precios cambian durante el día y los de tu agente pueden no coincidir con los de esta página. Antes de invertir, consultá con un asesor registrado en la CNV.</div>
+        </div>
+
+        <h2 class="ap-parte" style="font-size:1.4rem">Seguí aprendiendo</h2>
+        <div class="ap-mas">
+          <a href="visor-bonos-ar">Bonos argentinos hoy<small>Precios, TIR, curvas y la ficha de cada bono</small></a>
+          <a href="visor-bonos">Bonos de EE.UU.<small>Curva del Tesoro, TIPS y centro de aprendizaje</small></a>
+          <a href="renta-fija">Calculadora de bonos<small>TIR, duration y paridad de cualquier bono</small></a>
+          <a href="blog/como-leer-prospecto-bono">Cómo leer un prospecto<small>El AL30, campo por campo</small></a>
+          <a href="blog/licitacion-del-tesoro-como-leer-resultados">Licitaciones del Tesoro<small>Cómo leer los resultados</small></a>
+          <a href="conceptos">Conceptos básicos<small>Finanzas y economía en simple</small></a>
+        </div>
+
+      </div>
+    </div>
+    <p style="text-align:center;color:var(--text-subtle);font-size:0.78rem;line-height:1.6;padding:0 1rem 2.5rem;margin:0">Hecho y revisado por <a href="sobre-el-proyecto" style="color:var(--text-muted)">Bruno Behr</a> · <a href="metodologia" style="color:var(--text-muted)">Cómo calculamos y de dónde salen los datos</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand"><a href="../" class="logo"><img src="../assets/logo-bb.svg" alt="BB Finanzas" class="logo-img" width="148" height="38" /></a><p>Herramientas financieras gratuitas.</p></div>
+      <nav class="footer-nav"><h3>Renta Fija</h3><ul>
+        <li><a href="visor-bonos-ar">Bonos AR</a></li>
+        <li><a href="visor-bonos">Bonos USA</a></li>
+        <li><a href="aprender-renta-fija">Aprender renta fija</a></li>
+        <li><a href="calculadoras">Calculadoras</a></li>
+      </ul></nav>
+    </div>
+    <div class="footer-bottom"><p style="font-weight:500"><strong style="color:#ffb84d">⚠ Aviso legal:</strong> Este sitio es <strong>educativo</strong>. La información NO constituye asesoramiento financiero, recomendación de inversión ni oferta de compra/venta de instrumentos. Consultá siempre a un asesor matriculado en CNV antes de invertir.</p><p style="margin-top:0.5rem;font-size:0.74rem;color:var(--text-subtle)">Datos de mercado en vivo de fuentes públicas, con posibles retrasos respecto al tiempo real. © 2026 BB Finanzas · <a href="/pages/privacidad" style="color:inherit">Política de privacidad</a> · <a href="/pages/contacto" style="color:inherit">Contacto</a> · <a href="/pages/terminos" style="color:inherit">Términos</a></p></div>
+  </footer>
+
+  <script src="../js/sanitize.js?v=1"></script>
+  <script src="../js/main.js?v=56"></script>
+  <script src="../js/esqueletos.js?v=2" defer></script>
+  <script src="../js/bond-math.js?v=3"></script>
+  <script src="../js/bonos-ar.js?v=1"></script>
+  <script src="../js/glosario.js?v=1"></script>
+  <script>
+  (function () {
+    const fmt = (n, d = 2) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const pct = (x, d = 2) => (x == null || !isFinite(x)) ? '—' : fmt(x * 100, d) + '%';
+    const usd = (n, d = 2) => (n == null || !isFinite(n)) ? '—' : 'US$ ' + fmt(n, d);
+    const fechaAR = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '—');
+    const pb = v => (v == null || !isFinite(v)) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 1e4)).toLocaleString('es-AR') + ' pb';
+    const pbN = v => pb(v).replace(/^[+−]/, '');   // para 'X pb más / menos'
+    const parPct = v => fmt(v) + '%';   // BondMath.paridad ya viene en %
+    const $ = id => document.getElementById(id);
+    const poner = (k, v) => document.querySelectorAll('[data-vivo="' + k + '"]').forEach(el => { el.textContent = v; });
+    const stat = (label, valor, gl) => '<div class="ap-stat"><span' + (gl ? ' data-gl="' + gl + '"' : '') + '>' + label + '</span><b>' + valor + '</b></div>';
+    const marcar = el => { if (window.BBGlosario) window.BBGlosario.marcar(el); };
+
+    // Liquidación T+1: el servidor la manda con los feriados; mientras tanto, saltea sábados y domingos
+    const E = { liq: (() => { const t = new Date(), x = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return x; })(), tpls: {} };
+    const C = window.BBBonosAR.crear(E);
+    // Valor presente de los flujos a una TIR anual (ACT/365.25, la misma convención del visor)
+    const precioA = (sched, y) => sched.reduce((s, f) => s + f.cf * Math.pow(1 + y, -f.t), 0);
+
+    async function cargar() {
+      let jr, pr, fred;
+      try {
+        [jr, pr, fred] = await Promise.all([
+          fetch('../data/bonds-ar.json').then(r => r.json()),
+          fetch('/api/agenda?source=ar-bonds').then(r => (r.ok ? r.json() : null)).catch(() => null),
+          fetch('/api/fred?series_ids=' + window.BBBonosAR.seriesUST + '&limit=5').then(r => (r.ok ? r.json() : null)).catch(() => null),
+        ]);
+      } catch (e) { $('ap-estado').textContent = 'No se pudieron cargar los datos. Probá refrescar la página.'; return; }
+      E.tpls = jr.templates;
+      if (/^\d{4}-\d{2}-\d{2}$/.test((pr && pr.liquidacion) || '')) E.liq = C.diaLocal(pr.liquidacion);
+      const px = {}; ((pr && pr.bonds) || []).forEach(b => { px[b.sym] = b; });
+      const armar = s => {
+        const d = jr.bonds.find(b => b.sym === s), p = px[s] || {};
+        const b = { ...d, kind: 'canje', maturity: jr.templates[d.tpl].maturity, price: p.price, volume: p.volume };
+        b.sched = C.flujos(b); Object.assign(b, C.metricas(b.price, b.sched)); b.est = C.estadoHoy(b);
+        return b;
+      };
+      const al = armar('AL30'), gd = armar('GD30');
+      $('ap-isin').textContent = al.isin || '—';
+      const hoy = C.isoLocal(E.liq);
+      const conPrecio = al.price > 0 && isFinite(al.ytm);
+      $('ap-estado').textContent = conPrecio
+        ? 'Precios de BYMA (vía data912), con liquidación del ' + fechaAR(hoy) + '. Cambian durante la rueda.'
+        : 'Ahora no hay precio del AL30: el flujo de fondos está, pero lo que depende del precio aparece cuando vuelva.';
+
+      // ---- Paso 2: flujo de fondos
+      const futuros = C.pagosCompletos(al).filter(p => p.date > hoy);
+      const total = futuros.reduce((s, p) => s + p.total, 0);
+      $('ap-flujo').innerHTML = '<div style="overflow-x:auto"><table class="ap-tabla" data-no-cards><thead><tr><th>Fecha</th><th>Interés</th><th>Capital</th><th>Total</th><th title="Capital que queda después del pago">Queda</th></tr></thead><tbody>' +
+        futuros.map(p => '<tr><td>' + fechaAR(p.date) + '</td><td>' + fmt(p.cupon) + '</td><td>' + fmt(p.amort) + '</td><td>' + fmt(p.total) + '</td><td>' + fmt(p.residual - p.amort) + '</td></tr>').join('') +
+        '</tbody></table></div><p>Si todo se paga, por cada 100 VN cobrás <strong>' + usd(total) + '</strong> en ' + futuros.length + ' pagos, de acá al 09/07/2030' +
+        (conPrecio ? '. Hoy cuestan <strong>' + usd(al.price) + '</strong>. La diferencia no es la ganancia "en limpio": una parte llega recién en 2030, y la TIR es la que tiene en cuenta cuándo llega cada pago.' : '.') + '</p>';
+
+      // ---- Lo que se escribe en los niveles
+      const est = al.est;
+      if (est) {
+        poner('al-residual', usd(est.residual)); poner('al-amortizado', usd(100 - est.residual));
+        poner('al-corridos', usd(est.corridos)); poner('al-tecnico', usd(est.tecnico));
+      }
+      if (!conPrecio) { document.querySelectorAll('[data-vivo]').forEach(el => { if (el.textContent === '…') el.textContent = '—'; }); return; }
+      poner('al-precio', usd(al.price)); poner('al-paridad', parPct(est.paridad)); poner('al-corriente', pct(est.corriente));
+      poner('al-tir', pct(al.ytm)); poner('al-mac', fmt(al.mac)); poner('al-mod', fmt(al.mod));
+      const ley = isFinite(gd.ytm) ? al.ytm - gd.ytm : null;
+      poner('spread-ley', pb(ley));
+
+      // ---- Paso 3: cuánto cuesta
+      $('ap-cuesta').innerHTML = '<div class="ap-grid">' + stat('Precio', usd(al.price), 'precio') + stat('Valor residual', fmt(est.residual), 'residual') +
+        stat('Intereses corridos', fmt(est.corridos), 'corridos') + stat('Valor técnico', fmt(est.tecnico), 'tecnico') + stat('Paridad', parPct(est.paridad), 'paridad') + '</div>' +
+        '<p>Del capital original ya se devolvió ' + usd(100 - est.residual) + ' cada 100 VN; quedan ' + usd(est.residual) + '. Desde el último pago (' + fechaAR(est.ult && est.ult.date) + ') se ganaron ' + usd(est.corridos) +
+        ' de intereses, así que si el Tesoro lo rescatara hoy tendría que pagar ' + usd(est.tecnico) + '. El mercado paga ' + usd(al.price) + ': una paridad de ' + parPct(est.paridad) +
+        (est.paridad < 97 ? ', bajo la par.' : est.paridad > 103 ? ', sobre la par.' : ', cerca de la par.') + '</p>';
+      marcar($('ap-cuesta'));
+
+      // ---- Paso 4: cuánto rinde
+      $('ap-rinde').innerHTML = '<div class="ap-grid">' + stat('TIR', pct(al.ytm), 'tir') + stat('Rendimiento corriente', pct(est.corriente), 'corriente') + stat('Pagás hoy', usd(al.price)) + stat('Cobrás si se paga todo', usd(total)) + '</div>' +
+        '<p>El interés solo rinde ' + pct(est.corriente) + ' por año sobre lo que pagás. El resto de la TIR, hasta ' + pct(al.ytm) + ', sale de que el capital que falta (' + usd(est.residual) + ') se devuelve completo, aunque hoy se compre por menos.</p>' +
+        '<p>Recordá los supuestos: la TIR se cumple si tenés el bono hasta 2030, se paga todo y reinvertís cada pago a esa misma tasa.</p>';
+      marcar($('ap-rinde'));
+
+      // ---- Paso 5: cuánto riesgo (simulador)
+      // La TIR de hoy queda justo sobre un paso del deslizador: hasta 5 puntos para cada lado, de a 0,25
+      const base = al.ytm * 100, min = base - 0.25 * Math.min(20, Math.floor(base / 0.25)), max = base + 5 + 1e-9;
+      $('ap-riesgo').innerHTML = '<p>La duration modificada del AL30 es <strong>' + fmt(al.mod) + '</strong>: si su TIR sube 1 punto, el precio cae cerca de ' + fmt(al.mod) + '%. Movelo vos:</p>' +
+        '<div class="ap-sim"><label for="ap-tir">TIR del AL30: <strong id="ap-tir-v"></strong></label><input type="range" class="ap-rango" id="ap-tir" min="' + min + '" max="' + max + '" step="0.25" value="' + base + '"><output id="ap-sim-out" for="ap-tir"></output></div>' +
+        '<p>Las dos cuentas se separan cuanto más grande es el salto: esa diferencia es la convexidad. Con la duration se estima rápido; el precio exacto sale de descontar de nuevo todos los pagos.</p>';
+      const mover = () => {
+        const y = parseFloat($('ap-tir').value) / 100, p = precioA(al.sched, y), cambio = p / al.price - 1, aprox = -al.mod * (y - al.ytm);
+        $('ap-tir-v').textContent = pct(y);
+        if (Math.abs(y - al.ytm) < 1e-9) { $('ap-sim-out').innerHTML = 'Precio: <strong>' + usd(al.price) + '</strong>, el de hoy. Mové la barra para ver cuánto cambia.'; return; }
+        $('ap-sim-out').innerHTML = 'Precio: <strong>' + usd(p) + '</strong> (' + (cambio >= 0 ? '+' : '') + pct(cambio) + ' contra hoy). La duration estimaba ' + (aprox >= 0 ? '+' : '') + pct(aprox) + '.';
+      };
+      $('ap-tir').addEventListener('input', mover); mover();
+
+      // ---- Paso 6: la ley
+      if (isFinite(gd.ytm)) {
+        $('ap-ley').innerHTML = '<div style="overflow-x:auto"><table class="ap-tabla"><thead><tr><th>Bono</th><th>Ley</th><th>Precio</th><th>TIR</th><th>Dur. mod.</th></tr></thead><tbody>' +
+          [al, gd].map(b => '<tr><td>' + b.sym + '</td><td>' + (b.law === 'Ley NY' ? 'Nueva York' : 'Argentina') + '</td><td>' + usd(b.price) + '</td><td>' + pct(b.ytm) + '</td><td>' + fmt(b.mod) + '</td></tr>').join('') +
+          '</tbody></table></div><p>Los dos pagan exactamente lo mismo en las mismas fechas. Aun así, el GD30 cuesta ' + (gd.price > al.price ? 'más' : 'menos') + ' y el AL30 rinde <strong>' + pbN(ley) + '</strong> ' + (ley >= 0 ? 'más' : 'menos') +
+          '. Esa diferencia es lo que el mercado cobra hoy por la ley: con ley argentina, el país puede cambiar las reglas; con ley de Nueva York, no.</p>';
+      } else $('ap-ley').innerHTML = '<p>Ahora no hay precio del GD30 para comparar.</p>';
+
+      // ---- Paso 7: contra el Tesoro de EE.UU.
+      const curva = window.BBBonosAR.curvaTesoro(fred);
+      let spreadUst = null, ustGd = null;
+      if (curva && isFinite(gd.ytm) && isFinite(gd.mod)) {
+        ustGd = curva.tasaA(gd.mod); spreadUst = gd.ytm - ustGd; poner('spread-ust', pb(spreadUst));
+        $('ap-mundo').innerHTML = '<div class="ap-grid">' + stat('TIR del GD30', pct(gd.ytm), 'tir') + stat('Tesoro de EE.UU., misma duration', pct(ustGd)) + stat('Spread', pb(spreadUst), 'spreadUST') + '</div>' +
+          '<p>Con la misma duration (' + fmt(gd.mod) + '), el Tesoro de EE.UU. rinde ' + pct(ustGd) + ' y el GD30, ' + pct(gd.ytm) + '. La diferencia, <strong>' + pbN(spreadUst) + '</strong>, es lo que se paga por prestarle a la Argentina en vez de a EE.UU. por el mismo plazo.</p>' +
+          '<p class="ap-vivo">Tesoro de EE.UU.: FRED, cierre del ' + fechaAR(curva.fecha) + ', pasado a tasa efectiva anual (la convención de la TIR de acá) e interpolado a la duration del GD30.</p>';
+        marcar($('ap-mundo'));
+      } else { poner('spread-ust', '—'); $('ap-mundo').innerHTML = '<p>Ahora no se pudieron traer los rendimientos del Tesoro de EE.UU. Aparecen cuando vuelvan.</p>'; }
+
+      // ---- Paso 8: qué se observa
+      const operado = (al.volume || 0) * al.price / 100;
+      const obs = [
+        ['El AL30 cotiza ' + (est.paridad < 97 ? 'bajo la par' : est.paridad > 103 ? 'sobre la par' : 'cerca de la par') + ' (' + parPct(est.paridad) + ').',
+          est.paridad < 97 ? 'El mercado paga menos de lo que el Tesoro tendría que pagar si lo rescatara hoy. Esa diferencia es lo que cobra por el riesgo de no recibir todo, o de recibirlo más tarde.' : 'El mercado paga más o menos lo que vale si el Tesoro lo rescatara hoy: no le está cobrando mucho por el riesgo.'],
+        ['Casi toda la TIR (' + pct(al.ytm) + ') sale de la devolución del capital, no del cupón (' + pct(est.corriente) + ').',
+          'Lo que se gana depende sobre todo de que se paguen las cuotas de capital que faltan hasta 2030.'],
+        ['Su duration modificada es ' + fmt(al.mod) + '.',
+          'Es baja porque devuelve capital todos los semestres: un cambio de 1 punto en su TIR mueve el precio cerca de ' + fmt(al.mod) + '%. En un bono que devuelve todo al final, con el mismo vencimiento, el movimiento sería mayor.'],
+      ];
+      if (ley != null) obs.push(['El AL30 rinde ' + pbN(ley) + ' ' + (ley >= 0 ? 'más' : 'menos') + ' que el GD30, con los mismos pagos.', 'Es el precio de la ley argentina. No es fijo: cambia con el tiempo y con las noticias.']);
+      if (spreadUst != null) obs.push(['El GD30 paga ' + pbN(spreadUst) + ' más que el Tesoro de EE.UU. con la misma duration.', 'Es la compensación por el riesgo argentino. Si el mercado confiara más en que se paga, ese número bajaría y los precios subirían.']);
+      if (operado > 0) obs.push(['Hoy se operaron unos US$ ' + fmt(operado / 1e6, 1) + ' millones del AL30.', 'Con más volumen, en general es más fácil comprar o vender sin mover mucho el precio.']);
+      $('ap-obs').innerHTML = obs.map(([o, r]) => '<li><strong>' + o + '</strong><em>Cómo razonarlo: ' + r + '</em></li>').join('');
+
+      // ---- Caso EE.UU.: la nota a 10 años con el rendimiento de hoy
+      casoUSA(fred, al, gd, spreadUst);
+    }
+
+    // Nota del Tesoro 4,625% 15/08/2036 (CUSIP 91282CRF0): precio aproximado con el rendimiento a 10 años de hoy (FRED DGS10),
+    // en la convención de EE.UU.: semestral, precio limpio = sucio − intereses corridos (días reales del semestre)
+    function casoUSA(fred, al, gd, spreadUst) {
+      const el = $('ap-usa');
+      const o = fred && fred.DGS10 && (fred.DGS10.observations || []).find(x => x.value !== '.' && isFinite(parseFloat(x.value)));
+      if (!o) { el.innerHTML = '<p>Ahora no se pudo traer el rendimiento de hoy del Tesoro a 10 años.</p>'; return; }
+      const y = parseFloat(o.value) / 100, cupon = 4.625 / 2, liq = E.liq;
+      const fechas = [];
+      for (let k = 0; k < 40; k++) { const d = C.shiftMonths(2036, 8, 15, -6 * k); fechas.unshift(d); if (d <= liq) break; }
+      const ult = fechas[0], fut = fechas.slice(1);
+      const t = d => (d - liq) / 864e5 / 365.25;
+      let sucio = 0, mac = 0;
+      fut.forEach((d, i) => { const cf = cupon + (i === fut.length - 1 ? 100 : 0), v = cf * Math.pow(1 + y / 2, -2 * t(d)); sucio += v; mac += t(d) * v; });
+      mac /= sucio;
+      const corridos = cupon * ((liq - ult) / (fut[0] - ult)), limpio = sucio - corridos, mod = mac / (1 + y / 2);
+      el.innerHTML = '<div class="ap-grid">' + stat('Rendimiento a 10 años hoy', pct(y, 3)) + stat('Precio aproximado', fmt(limpio)) + stat('Paridad', pct(sucio / (100 + corridos))) + stat('Duration modificada', fmt(mod), 'mod') + '</div>' +
+        '<p><strong>Qué se observa.</strong> Cotiza cerca de 100: el mercado no duda de que se pague, así que no hay descuento por riesgo de no pago. Su riesgo es de tasa: con una duration modificada de ' + fmt(mod) +
+        ', si su rendimiento sube 1 punto el precio cae cerca de ' + fmt(mod) + '%' + (isFinite(al.mod) ? ', mucho más que el AL30 (' + fmt(al.mod) + '), porque devuelve todo el capital al final y le faltan casi diez años' : '') + '.</p>' +
+        (spreadUst != null ? '<p><strong>Cómo razonarlo.</strong> El GD30 rinde ' + pct(gd.ytm) + ' y un bono del Tesoro de EE.UU. con su misma duration, bastante menos: esa brecha, ' + pbN(spreadUst) + ', es el precio del riesgo argentino. En el Tesoro de EE.UU. casi todo el riesgo es de tasa; en el GD30 se suma el de que no se pague.</p>' : '') +
+        '<p class="ap-vivo">Rendimiento: FRED, Tesoro a 10 años (DGS10), cierre del ' + fechaAR(o.date) + '. El precio es una aproximación: toma ese rendimiento para esta nota, que vence un poco antes de los 10 años.</p>';
+      marcar(el);
+    }
+
+    cargar();
+  })();
+  </script>
+</body>
+</html>
