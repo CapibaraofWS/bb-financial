@@ -1,4 +1,4 @@
-// Control numérico del visor de bonos argentinos (pages/visor-bonos-ar.html) y de js/bond-math.js.
+// Control numérico del visor de bonos argentinos (pages/visor-bonos-ar.html), de js/bonos-ar.js y de js/bond-math.js.
 // Toma las funciones de cálculo de la página tal como están escritas y las corre con precios y fecha fijos,
 // así los controles no dependen del día ni del mercado.
 // Uso: node scripts/verificar-bonos.mjs [--fecha AAAA-MM-DD] [--precios archivo.json]
@@ -20,8 +20,9 @@ export function cargar(fecha = FECHA) {
   const ctx = vm.createContext({ Date: FechaFija, console, Math, JSON, Number, isFinite, isNaN, parseFloat, String, Array, Object });
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.runInContext(fs.readFileSync(path.join(RAIZ, 'js/bond-math.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, 'js/bonos-ar.js'), 'utf8'), ctx);   // flujos compartidos con la guía
   const html = fs.readFileSync(path.join(RAIZ, 'pages/visor-bonos-ar.html'), 'utf8');
-  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('function couponRate'));
+  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('BBBonosAR.crear('));
   const cuerpo = script.slice(script.indexOf('(function() {') + '(function() {'.length, script.indexOf('async function load()'));
   const api = vm.runInContext('(function(){' + cuerpo + '\n return { couponRate, buildSchedule, buildBulletSchedule, bopRows, buildBopSchedule, cashflowRows, ponerPlantillas: t => { TPLS = t; } }; })()', ctx);
   const datos = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data/bonds-ar.json'), 'utf8'));

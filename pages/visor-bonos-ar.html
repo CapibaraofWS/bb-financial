@@ -425,6 +425,7 @@
   <script src="../js/main.js?v=56"></script>
   <script src="../js/esqueletos.js?v=2" defer></script>
   <script src="../js/bond-math.js?v=3"></script>
+  <script src="../js/bonos-ar.js?v=1"></script>
   <script src="../js/glosario.js?v=1"></script>
   <script src="../js/curvas.js?v=2"></script>
   <script src="../js/ticker.js?v=7"></script>
@@ -446,45 +447,6 @@
     const tasaPct = (v, d=2) => (v==null||!isFinite(v)) ? '—' : fmt(v*100, d) + '%';
     const PROXIMO_PERIODO = '2027-12-10';   // empieza el próximo período presidencial
 
-    // Genera fechas semestrales 9-ene/9-jul entre from y to (inclusive)
-    function semis(from, to) {
-      const out = [];
-      let y = +from.slice(0,4), m = +from.slice(5,7);
-      const ty = +to.slice(0,4), tm = +to.slice(5,7);
-      while (y < ty || (y === ty && m <= tm)) {
-        out.push(`${y}-${String(m).padStart(2,'0')}-09`);
-        if (m === 1) m = 7; else { m = 1; y++; }
-      }
-      return out;
-    }
-    // Tasa del cupón que se paga en la fecha d. Cada escalón [hasta, tasa] rige para los períodos que terminan
-    // hasta esa fecha inclusive: el pago del 09/07/2027 corresponde al semestre ene–jul 2027 y devenga la tasa vieja
-    function couponRate(periods, d) {
-      const dt = new Date(d);
-      let r = periods[periods.length-1][1];
-      for (const [until, rate] of periods) { if (until === 'end') { r = rate; break; } if (dt <= new Date(until)) { r = rate; break; } }
-      return r;
-    }
-    // Construye flujos futuros [{t, cf}] por 100 de nominal original
-    function buildSchedule(tpl) {
-      let amortDates, amortPct;
-      if (tpl.amortList) { amortDates = tpl.amortList.map(a=>a[0]); amortPct = tpl.amortList.map(a=>a[1]); }
-      else { amortDates = semis(tpl.amort.start, tpl.maturity).slice(0, tpl.amort.count); amortPct = amortDates.map(()=>tpl.amort.pct); }
-      const amap = {}; amortDates.forEach((d,i)=>amap[d]=amortPct[i]);
-      const couponStart = '2021-01-09';
-      const allDates = semis(couponStart, tpl.maturity);
-      let residual = 100;
-      const sched = [];
-      for (const d of allDates) {
-        const tt = yrs(d);
-        const cupon = residual * couponRate(tpl.coupons, d) / 2;
-        const amort = amap[d] || 0;
-        if (tt > 0) sched.push({ t: tt, cf: cupon + amort });
-        residual -= amort;
-      }
-      return sched;
-    }
-
     // Regresión cuadrática y = a + b x + c x^2 (mínimos cuadrados)
     function quadFit(pts) {
       let n=pts.length, Sx=0,Sx2=0,Sx3=0,Sx4=0,Sy=0,Sxy=0,Sx2y=0;
@@ -500,55 +462,6 @@
       return B; // [a,b,c]
     }
 
-    // Suma meses a (y,m,d) sin desbordar a fin de mes: 31-oct menos 6 meses = 30-abr,
-    // no 1-may (que es lo que devuelve Date.setMonth y descolocaba los flujos del AO28).
-    function shiftMonths(y, m, d, delta) {
-      let mm = m - 1 + delta;
-      const yy = y + Math.floor(mm / 12);
-      mm = ((mm % 12) + 12) % 12;
-      const last = new Date(yy, mm + 1, 0).getDate();
-      return new Date(yy, mm, Math.min(d, last));
-    }
-    // Bullet (cupón fijo, capital al vencimiento): genera pagos hacia atrás desde el vto
-    function buildBulletSchedule(b) {
-      const [y, m, d] = b.maturity.split('-').map(Number);
-      const step = 12 / b.freq, dates = [];
-      for (let k = 0; k < 600; k++) {
-        const dt = shiftMonths(y, m, d, -k * step);
-        if (dt <= liq) break;
-        dates.unshift(dt);
-      }
-      return dates.map((dt, i) => ({ t: yrs(dt), cf: 100*b.coupon/b.freq + (i === dates.length-1 ? 100 : 0) }));
-    }
-
-    // BOPREAL (BCRA): cupón fijo sobre residual en fechas ancladas (30-abr / 31-oct)
-    // + amortizaciones en fechas fijas. Serie 1 amortiza 50%+50%, Serie 4 es bullet.
-    function bopRows(b) {
-      const amap = {}; (b.amortList || []).forEach(([d, p]) => { amap[d] = p; });
-      const [fy] = b.firstCoupon.split('-').map(Number);
-      const [my] = b.maturity.split('-').map(Number);
-      const fechas = [];
-      for (let y = fy; y <= my; y++) {
-        for (const [mm, dd] of b.anchors) {
-          const last = new Date(y, mm, 0).getDate();
-          const iso = `${y}-${String(mm).padStart(2,'0')}-${String(Math.min(dd,last)).padStart(2,'0')}`;
-          if (iso >= b.firstCoupon && iso <= b.maturity) fechas.push(iso);
-        }
-      }
-      fechas.sort();
-      let residual = 100; const rows = [];
-      for (const d of fechas) {
-        const cupon = residual * b.coupon / b.anchors.length;
-        const amort = amap[d] || 0;
-        rows.push({ date: d, cupon, amort, total: cupon + amort, t: yrs(d) });
-        residual -= amort;
-      }
-      return rows;
-    }
-    function buildBopSchedule(b) {
-      return bopRows(b).filter(r => r.t > 0).map(r => ({ t: r.t, cf: r.total }));
-    }
-
     // Badge de emisor/jurisdicción
     function lawClass(law) { return law === 'BCRA' ? 'badge-bcra' : (law.includes('Arg') ? 'badge-arg' : 'badge-ny'); }
     // Espacio a la derecha del área de ploteo para que entren las etiquetas de los puntos
@@ -557,28 +470,10 @@
     let bonds = [], bullets = [], boprales = [], TPLS = {}, NORMAS = {}, EMISION_CANJE = '2020-09-04';
     let scatterChart = null;
     let sortKey = 'mod', sortDir = 1;
+    // Flujos y estado de cada bono: js/bonos-ar.js (los mismos cálculos que usa la guía aprender-renta-fija)
+    const { semis, couponRate, buildSchedule, shiftMonths, buildBulletSchedule, bopRows, buildBopSchedule, cashflowRows, dias360, pagosCompletos, estadoHoy } =
+      window.BBBonosAR.crear({ get liq() { return liq; }, get tpls() { return TPLS; } });
 
-    // Flujo de fondos futuro por 100 de VN (fecha, cupón, amortización, total)
-    function cashflowRows(bond) {
-      const rows = [];
-      if (bond.kind === 'bopreal') {
-        return bopRows(bond).filter(r => r.t > 0).map(({ date, cupon, amort, total }) => ({ date, cupon, amort, total }));
-      }
-      if (bond.kind === 'bullet') {
-        const [my, mm, md] = bond.maturity.split('-').map(Number), step = 12 / bond.freq; const dates = [];
-        for (let k = 0; k < 600; k++) { const dt = shiftMonths(my, mm, md, -k * step); if (dt <= liq) break; dates.unshift(dt); }
-        dates.forEach((dt, i) => { const cupon = 100 * bond.coupon / bond.freq, amort = (i === dates.length - 1 ? 100 : 0); rows.push({ date: isoLocal(dt), cupon, amort, total: cupon + amort }); });
-      } else {
-        const t = TPLS[bond.tpl]; if (!t) return rows;
-        let aD, aP;
-        if (t.amortList) { aD = t.amortList.map(a=>a[0]); aP = t.amortList.map(a=>a[1]); }
-        else { aD = semis(t.amort.start, t.maturity).slice(0, t.amort.count); aP = aD.map(()=>t.amort.pct); }
-        const am = {}; aD.forEach((d,i)=>am[d]=aP[i]);
-        const all = semis('2021-01-09', t.maturity); let res = 100;
-        for (const d of all) { const fut = diaLocal(d) > liq; const cupon = res * couponRate(t.coupons, d) / 2; const amort = am[d] || 0; if (fut && (cupon > 0 || amort > 0)) rows.push({ date: d, cupon, amort, total: cupon + amort }); res -= amort; }
-      }
-      return rows;
-    }
 
     async function load() {
       let tpls, defs, prices;
@@ -825,55 +720,6 @@
           <td class="lt-extra">${fmt(b.mac)}</td>
           <td>${fmt(b.mod)}</td>
         </tr>`).join('');
-    }
-
-    // 30/360 (convención de EE.UU.): días entre dos fechas locales, con meses de 30 días
-    function dias360(a, b) {
-      let d1 = a.getDate(), d2 = b.getDate();
-      if (d1 === 31) d1 = 30;
-      if (d2 === 31 && d1 === 30) d2 = 30;
-      return 360 * (b.getFullYear() - a.getFullYear()) + 30 * (b.getMonth() - a.getMonth()) + d2 - d1;
-    }
-    // Todos los pagos del bono (los ya hechos y los que faltan), cada 100 VN originales, con el residual antes de cada pago
-    // y la tasa anual del período que se paga
-    function pagosCompletos(b) {
-      if (b.kind === 'bopreal') {
-        let res = 100;
-        return bopRows(b).map(r => { const x = { date: r.date, cupon: r.cupon, amort: r.amort, total: r.total, residual: res, tasa: b.coupon }; res -= r.amort; return x; });
-      }
-      if (b.kind === 'bullet') {
-        const [y, m, d] = b.maturity.split('-').map(Number), step = 12 / b.freq, out = [];
-        // Hacia atrás desde el vencimiento hasta el último pago anterior a la liquidación
-        for (let k = 0; k < 600; k++) {
-          const dt = shiftMonths(y, m, d, -k * step), cupon = 100 * b.coupon / b.freq, amort = k === 0 ? 100 : 0;
-          out.unshift({ date: isoLocal(dt), cupon, amort, total: cupon + amort, residual: 100, tasa: b.coupon });
-          if (dt <= liq) break;
-        }
-        return out;
-      }
-      const t = TPLS[b.tpl]; if (!t) return [];
-      const fechasAm = t.amortList ? t.amortList.map(a => a[0]) : semis(t.amort.start, t.maturity).slice(0, t.amort.count);
-      const am = {}; fechasAm.forEach((d, i) => { am[d] = t.amortList ? t.amortList[i][1] : t.amort.pct; });
-      let res = 100;
-      return semis('2021-01-09', t.maturity).map(d => {
-        const tasa = couponRate(t.coupons, d), cupon = res * tasa / 2, amort = am[d] || 0, x = { date: d, cupon, amort, total: cupon + amort, residual: res, tasa };
-        res -= amort; return x;
-      });
-    }
-    // Cómo está el bono a la fecha de liquidación: residual, intereses corridos (base 30/360), valor técnico, paridad
-    // y rendimiento corriente. El precio de BYMA es sucio: ya incluye los corridos.
-    function estadoHoy(b) {
-      const pagos = pagosCompletos(b), hoy = isoLocal(liq);
-      const prox = pagos.find(p => p.date > hoy); if (!prox) return null;
-      const ult = pagos.filter(p => p.date <= hoy).pop();
-      const porAnio = b.kind === 'bullet' ? b.freq : 2;
-      const d360 = ult ? Math.max(0, dias360(diaLocal(ult.date), liq)) : 0;
-      const residual = prox.residual, tasa = prox.tasa;
-      const corridos = window.BondMath.accruedInterest(residual * tasa / porAnio, d360, 360 / porAnio);
-      const tecnico = residual + corridos;
-      return { ult, prox, residual, tasa, d360, corridos, tecnico,
-        paridad: b.price > 0 ? window.BondMath.paridad(b.price, tecnico) : NaN,
-        corriente: b.price > 0 ? residual * tasa / b.price : NaN };
     }
 
     window.__showBond = function(sym) {
