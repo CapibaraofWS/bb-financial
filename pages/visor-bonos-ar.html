@@ -171,7 +171,7 @@
         <summary><strong>ℹ️ Sobre esta herramienta</strong> — qué calcula, supuestos y limitaciones</summary>
         <div class="ti-content">
           <p><strong>Qué hace:</strong> toma el precio en dólares (MEP) de cada bono y calcula su <strong>TIR (yield al vencimiento)</strong>, <strong>duration de Macaulay/Modified</strong> descontando el flujo de fondos real. Cubre tres familias: los <strong>Bonares y Globales del canje 2020</strong> (cupón step-up + amortizaciones, Decreto 701/2020), los <strong>BONTE en dólares</strong> (cupón fijo, bullet) y los <strong>BOPREAL del BCRA</strong> (Serie 1, que amortiza 50% en abr-2027 y 50% en oct-2027 con cupón 5%; y Serie 4, bullet a oct-2028 con cupón 3%).</p>
-          <p><strong>Fórmulas:</strong> TIR resuelve <code>Precio = Σ Flujo_t / (1+TIR)^t</code> por bisección. <code>Macaulay = Σ t·VP(Flujo_t) / Precio</code>. <code>Modified = Macaulay / (1+TIR)</code>. La curva del scatter es una regresión cuadrática sobre los puntos (duration, TIR) de los bonos del canje.</p>
+          <p><strong>Fórmulas:</strong> TIR resuelve <code>Precio = Σ Flujo_t / (1+TIR)^t</code> por bisección. <code>Macaulay = Σ t·VP(Flujo_t) / Precio</code>. <code>Modified = Macaulay / (1+TIR)</code>. Las curvas del scatter son dos regresiones cuadráticas sobre los puntos (duration, TIR) de los bonos del canje, una por ley, dibujadas solo entre el primer y el último bono de cada una.</p>
           <p><strong>Sobre el precio:</strong> BYMA cotiza los bonos a <strong>precio sucio</strong>, es decir con los intereses corridos ya incluidos — es la plata que efectivamente ponés al comprar. Por eso descontamos los flujos futuros contra ese mismo precio, que es la convención correcta para la TIR.</p>
           <p><strong>Supuestos y limitaciones:</strong></p>
           <ul>
@@ -356,7 +356,7 @@
           <summary>¿Por qué la curva tiene esa forma de "joroba"?</summary>
           <div class="acc-body">
             <p>En un país de riesgo normal, a más plazo, más rendimiento (curva ascendente). En Argentina la curva suele estar <strong>invertida o en joroba</strong>: los bonos cortos rinden parecido o más que los largos porque el mercado descuenta riesgo de evento (reestructuración) en el corto plazo. Cuando el riesgo país baja, la curva tiende a "normalizarse".</p>
-            <p>La línea punteada del gráfico es una <strong>regresión cuadrática</strong> que resume la forma de la curva: bonos por encima de la línea están "baratos" en términos relativos (más TIR para su duration), por debajo "caros".</p>
+            <p>Las líneas punteadas del gráfico son <strong>regresiones cuadráticas</strong>, una por ley (verde para Nueva York, azul para la argentina), que resumen la forma de cada curva. Solo se dibujan entre el primer y el último bono, porque fuera de ese tramo no hay precios que las sostengan: bonos por encima de la línea están "baratos" en términos relativos (más TIR para su duration), por debajo "caros".</p>
           </div>
         </details>
         <details class="acc-item">
@@ -725,7 +725,7 @@
       const valid = bonds.filter(b => isFinite(b.ytm) && b.ytm >= 0 && isFinite(b.mod));
       const sub = document.getElementById('scatter-sub');
       if (!valid.length) { sub.textContent = 'Sin datos de precio disponibles.'; return; }
-      sub.textContent = `${valid.length} bonos · TIR anual (USD) vs duration modificada · regresión cuadrática sobre el canje`;
+      sub.textContent = `${valid.length} bonos · TIR anual (USD) vs duration modificada · una curva punteada por ley (regresión cuadrática sobre el canje)`;
 
       // Las clases de una misma serie BOPREAL tienen exactamente el mismo flujo de fondos,
       // así que caerían una encima de otra: en el gráfico va una sola por serie.
@@ -753,24 +753,26 @@
       // dibujamos sólo la más líquida (chart:true) para no apilar puntos idénticos.
       const bop  = pts.filter(p=>p.kind==='bopreal' && p.chart);
 
-      // línea de regresión (solo sobre los del canje, que forman la curva principal)
-      const curvePts = pts.filter(p=>p.kind==='canje');
-      const coef = quadFit(curvePts.length>=3?curvePts:pts);
-      const xs = pts.map(p=>p.x); const xmin=Math.min(...xs), xmax=Math.max(...xs);
+      // Una curva por ley (regresión cuadrática sobre los bonos del canje de esa ley), del color de sus puntos y dibujada
+      // solo entre su primer y su último bono: fuera de ese rango la parábola no dice nada
+      const tramo = P => { if (P.length < 3) return []; const c = quadFit(P), xx = P.map(p => p.x), lo = Math.min(...xx), hi = Math.max(...xx);
+        return Array.from({ length: 41 }, (_, i) => { const x = lo + (hi - lo) * i / 40; return { x, y: c[0] + c[1] * x + c[2] * x * x }; }); };
+      const lineaNY = tramo(ny), lineaArg = tramo(arg);
+      const xs = pts.map(p=>p.x); const xmin=Math.min(...xs);
       const ys = pts.map(p=>p.y); const yMin=Math.max(0,Math.floor(Math.min(...ys)-1)), yMax=Math.ceil(Math.max(...ys)+1), xLo=Math.max(0,Math.floor((xmin-0.3)*2)/2);
-      const line = [];
-      for (let i=0;i<=40;i++){ const x=xmin+(xmax-xmin)*i/40; line.push({x, y: coef[0]+coef[1]*x+coef[2]*x*x}); }
 
       const ctx = document.getElementById('scatter-chart').getContext('2d');
       if (scatterChart) scatterChart.destroy();
       scatterChart = new Chart(ctx, {
         type:'scatter',
         data:{ datasets:[
-          { label:'Curva (regresión)', data:line, type:'line', borderColor:'rgba(232,201,122,0.7)', borderDash:[6,4], borderWidth:1.5, pointRadius:0, fill:false, tension:0 },
+          { label:'Curva ley NY', data:lineaNY, type:'line', borderColor:'rgba(74,222,154,0.7)', borderDash:[6,4], borderWidth:1.5, pointRadius:0, pointHoverRadius:0, fill:false, tension:0 },
           { label:'Ley NY (Globales)', data:ny, backgroundColor:'rgba(74,222,154,0.55)', borderColor:'#4ade9a', borderWidth:1.5, pointRadius:5.5, pointHoverRadius:8 },
           { label:'Ley Arg. (Bonares)', data:arg, backgroundColor:'rgba(96,165,250,0.55)', borderColor:'#60a5fa', borderWidth:1.5, pointRadius:5.5, pointHoverRadius:8 },
           { label:'BONTE USD (tasa fija)', data:bull, backgroundColor:'rgba(255,168,87,0.6)', borderColor:'#ffa857', borderWidth:1.5, pointStyle:'triangle', pointRadius:6.5, pointHoverRadius:9 },
           { label:'BOPREAL (BCRA)', data:bop, backgroundColor:'rgba(187,167,232,0.6)', borderColor:'#bba7e8', borderWidth:1.5, pointStyle:'rectRot', pointRadius:6.5, pointHoverRadius:9 },
+          // Al final para no mover los índices 1 a 4 que usa el plugin de etiquetas
+          { label:'Curva ley Arg.', data:lineaArg, type:'line', borderColor:'rgba(96,165,250,0.7)', borderDash:[6,4], borderWidth:1.5, pointRadius:0, pointHoverRadius:0, fill:false, tension:0 },
         ]},
         options:{
           maintainAspectRatio:false,
@@ -778,7 +780,7 @@
           // largo cae sobre el borde, así que sin esto el último nombre queda cortado
           layout:{padding:{right:padRight(), top:10}},
           plugins:{
-            legend:{labels:{color:'#7a8599',font:{family:'DM Mono',size:11},filter:i=>i.text!=='Curva (regresión)'}},
+            legend:{labels:{color:'#7a8599',font:{family:'DM Mono',size:11},filter:i=>!i.text.startsWith('Curva')}},
             tooltip:{callbacks:{label:c=>c.raw.sym?`${c.raw.sym}: TIR ${fmt(c.raw.y)}% · dur. mod. ${fmt(c.raw.x)}`:''}}
           },
           scales:{
