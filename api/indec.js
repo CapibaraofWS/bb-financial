@@ -1175,33 +1175,58 @@ async function provincias(req, res) {
   return res.status(200).json(out);
 }
 
+// Respaldo de cada modo: la última respuesta buena queda en Redis. Si la fuente falla, o tarda más de ESPERA
+// (datos.gob.ar a veces no responde y hace esperar los 15 s del límite; pasa sobre todo justo después de publicar,
+// cuando la caché de Vercel arranca vacía), se manda esa copia y la consulta a la fuente sigue por detrás
+// (waitUntil) para actualizarla. Sin waitUntil no se corta: se espera a la fuente como antes.
+const ESPERA = 6000;
+const alFinal = p => { try { const c = globalThis[Symbol.for('@vercel/request-context')]?.get?.(); if (c && typeof c.waitUntil === 'function') { c.waitUntil(p); return true; } } catch {} return false; };
+async function modoConCopia(nombre, fn, req, res) {
+  const clave = 'indec:copia:' + nombre, capt = { cod: 200, hdr: {}, body: null };
+  const falso = { setHeader: (k, v) => { capt.hdr[k] = v; return falso; }, status: c => { capt.cod = c; return falso; }, json: b => { capt.body = b; return falso; } };
+  const guardar = r => (r && r.cod === 200 && r.body ? redis(['SET', clave, JSON.stringify(r.body), 'EX', String(90 * 86400)]) : null);
+  const vivo = Promise.resolve().then(() => fn(req, falso)).then(() => capt, e => { console.error('INDEC ' + nombre + ': ' + (e && e.message)); return { cod: 500, hdr: {}, body: null }; });
+  const enviar = r => { for (const [k, v] of Object.entries(r.hdr)) res.setHeader(k, v); return res.status(r.cod).json(r.body || { error: 'No se pudieron leer los datos' }); };
+  const copia = async () => { try { return JSON.parse(await redis(['GET', clave]) || 'null'); } catch { return null; } };
+  const conCopia = c => { res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=86400'); res.setHeader('X-Respaldo', 'copia'); return res.status(200).json(c); };
+  let r = await Promise.race([vivo, new Promise(ok => setTimeout(() => ok(null), ESPERA))]);
+  if (r && r.cod === 200 && r.body) { await guardar(r); return enviar(r); }
+  if (r) { const c = await copia(); return c ? conCopia(c) : enviar(r); }   // la fuente falló
+  // Tarda: si se puede seguir por detrás, va la copia ya; si no, se espera
+  const c = await copia();
+  if (c && alFinal(vivo.then(guardar))) return conCopia(c);
+  r = await vivo;
+  if (r.cod === 200 && r.body) { await guardar(r); return enviar(r); }
+  return c ? conCopia(c) : enviar(r);
+}
+
 export default async function handler(req, res) {
   if (denyExternalOrigin(req, res)) return;
   if (await denyRateLimited(req, res, { limit: 60, windowSecs: 60, key: 'indec' })) return;
-  if (req.query.pbi) return pbi(req, res);
-  if (req.query.ica) return ica(req, res);
-  if (req.query.provincias) return provincias(req, res);
-  if (req.query.crianza) return crianza(req, res);
-  if (req.query.comercio) return comercio(req, res);
-  if (req.query.fiscal) return fiscal(req, res);
-  if (req.query.salarios) return salarios(req, res);
-  if (req.query.empleo) return empleo(req, res);
-  if (req.query.ipc) return ipc(req, res);
-  if (req.query.precios) return precios(req, res);
-  if (req.query.alquileres) return alquileres(req, res);
-  if (req.query.emae) return emae(req, res);
-  if (req.query.industria) return industria(req, res);
-  if (req.query.canasta) return canasta(req, res);
-  if (req.query.pobreza) return pobreza(req, res);
-  if (req.query.calendario) return calendario(req, res);
-  if (req.query.sectores) return sectores(req, res);
-  if (req.query.presupuesto) return presupuesto(req, res);
-  if (req.query.energia) return energia(req, res);
-  if (req.query.cambiario) return cambiario(req, res);
-  if (req.query.trabajo) return trabajo(req, res);
-  if (req.query.icc) return icc(req, res);
-  if (req.query.otrosprecios) return otrosPrecios(req, res);
-  if (req.query.externo) return externo(req, res);
+  if (req.query.pbi) return modoConCopia('pbi', pbi, req, res);
+  if (req.query.ica) return modoConCopia('ica', ica, req, res);
+  if (req.query.provincias) return modoConCopia('provincias', provincias, req, res);
+  if (req.query.crianza) return modoConCopia('crianza', crianza, req, res);
+  if (req.query.comercio) return modoConCopia('comercio', comercio, req, res);
+  if (req.query.fiscal) return modoConCopia('fiscal', fiscal, req, res);
+  if (req.query.salarios) return modoConCopia('salarios', salarios, req, res);
+  if (req.query.empleo) return modoConCopia('empleo', empleo, req, res);
+  if (req.query.ipc) return modoConCopia('ipc', ipc, req, res);
+  if (req.query.precios) return modoConCopia('precios', precios, req, res);
+  if (req.query.alquileres) return modoConCopia('alquileres', alquileres, req, res);
+  if (req.query.emae) return modoConCopia('emae', emae, req, res);
+  if (req.query.industria) return modoConCopia('industria', industria, req, res);
+  if (req.query.canasta) return modoConCopia('canasta', canasta, req, res);
+  if (req.query.pobreza) return modoConCopia('pobreza', pobreza, req, res);
+  if (req.query.calendario) return modoConCopia('calendario', calendario, req, res);
+  if (req.query.sectores) return modoConCopia('sectores', sectores, req, res);
+  if (req.query.presupuesto) return modoConCopia('presupuesto', presupuesto, req, res);
+  if (req.query.energia) return modoConCopia('energia', energia, req, res);
+  if (req.query.cambiario) return modoConCopia('cambiario', cambiario, req, res);
+  if (req.query.trabajo) return modoConCopia('trabajo', trabajo, req, res);
+  if (req.query.icc) return modoConCopia('icc', icc, req, res);
+  if (req.query.otrosprecios) return modoConCopia('otrosprecios', otrosPrecios, req, res);
+  if (req.query.externo) return modoConCopia('externo', externo, req, res);
   const series = req.query.series;
 
   if (!series || !/^[A-Za-z0-9._,-]{1,300}$/.test(series)) {
