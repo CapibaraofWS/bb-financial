@@ -11,7 +11,7 @@ const SITIO = 'https://www.bbfinanzas.com.ar';
 const textos = [path.join(RAIZ, 'js', 'panel.js'), ...fs.readdirSync(path.join(RAIZ, 'pages')).filter(n => /^panel-.*\.html$/.test(n)).map(n => path.join(RAIZ, 'pages', n))]
   .map(f => fs.readFileSync(f, 'utf8')).join('\n');
 const urls = new Set();
-for (const m of textos.matchAll(/['"`](\/api\/[a-z-]+(?:\?[^'"`\s]*)?)['"`]/g)) if (!/[=&]$/.test(m[1]) && !m[1].includes('${')) urls.add(m[1]);
+for (const m of textos.matchAll(/['"`](\/api\/[a-z-]+(?:\?[^'"`\s]*)?)['"`]/g)) if (!/[=&/]$/.test(m[1]) && !m[1].includes('${')) urls.add(m[1]);
 for (const m of textos.matchAll(/usa\('([a-z-]+)'/g)) urls.add('/api/fred?usa=' + m[1]);
 const lista = [...urls].sort();
 
