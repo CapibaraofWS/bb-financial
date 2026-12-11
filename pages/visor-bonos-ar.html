@@ -825,7 +825,10 @@
       // Con precios del día (data912) se muestra la rueda y la hora; si no, el cierre que ArgentinaDatos publica a la noche
       const rueda = data.rueda ? data.rueda.slice(8, 10) + '/' + data.rueda.slice(5, 7) : '';
       const hora = data.asOf ? new Date(data.asOf).toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}) : '';
-      sub.textContent = `${list.length} instrumentos · ${data.source}` + (data.vivo ? ` · precios de la rueda del ${rueda}, a las ${hora} h` : (asOf ? ' · precios de cierre, actualizados el ' + asOf : ''));
+      // data912 no trae la hora de cada precio: si la rueda ya terminó (es de otro día o pasaron las 17 h), son precios de cierre
+      const enAR = new Date((data.asOf ? Date.parse(data.asOf) : Date.now()) - 3 * 3600e3);
+      const cerrada = data.rueda !== enAR.toISOString().slice(0, 10) || enAR.getUTCHours() >= 17;
+      sub.textContent = `${list.length} instrumentos · ${data.source}` + (data.vivo ? (cerrada ? ` · cierre de la rueda del ${rueda}` : ` · precios de la rueda del ${rueda}, a las ${hora} h`) : (asOf ? ' · precios de cierre, actualizados el ' + asOf : ''));
 
       // --- Gráfico: una sola tasa por vez (TEM por defecto; TNA o TEA con el selector) ---
       const MEDIDAS = { tem: ['TEM (efectiva mensual)', b => b.tem], tna: ['TNA (nominal anual)', b => b.tna], tea: ['TEA (efectiva anual)', b => b.tir] };
