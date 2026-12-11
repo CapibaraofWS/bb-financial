@@ -756,7 +756,17 @@ document.addEventListener('click', () => {
   // Muchas tablas se arman después, con datos de las APIs
   let pendiente = null;
   const obs = new MutationObserver(muts => {
-    if (!muts.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.tagName === 'TABLE' || n.querySelector?.('table') || n.tagName === 'TR')))) return;
+    const tablas = new Set();
+    for (const m of muts) for (const n of m.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.tagName === 'TABLE') tablas.add(n);
+      else if (n.tagName === 'TR') { const t = n.closest('table'); if (t) tablas.add(t); }
+      else if (n.querySelectorAll) n.querySelectorAll('table').forEach(t => tablas.add(t));
+    }
+    if (!tablas.size) return;
+    // Las tablas nuevas se pasan a tarjetas en el momento, antes de que se pinten: si no, al rearmarse
+    // (por ejemplo, al tocar un botón) se ven un instante como tabla y después cambian
+    tablas.forEach(t => { try { procesar(t); } catch (e) { /* una tabla rara no debe romper la página */ } });
     clearTimeout(pendiente);
     pendiente = setTimeout(pasada, 120);
   });

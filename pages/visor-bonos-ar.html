@@ -122,6 +122,7 @@
     .hm-t strong{display:block;font-family:var(--font-mono);font-size:0.82rem;font-weight:500;}
     .hm-t span{display:block;font-size:0.8rem;margin-top:0.15rem;}
     .hm-t:hover,.hm-t:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+    .vb-mas{display:block;width:100%;background:transparent;border:1px dashed var(--border);border-radius:10px;color:var(--accent);font:inherit;font-size:0.86rem;padding:0.7rem;margin-top:0.6rem;cursor:pointer;min-height:44px;}
   </style>
 </head>
 <body>
@@ -373,7 +374,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
   <script src="../js/chart-mobile.js?v=1"></script>
   <script src="../js/sanitize.js?v=1"></script>
-  <script src="../js/main.js?v=56"></script>
+  <script src="../js/main.js?v=57"></script>
   <script src="../js/esqueletos.js?v=2" defer></script>
   <script src="../js/bond-math.js?v=3"></script>
   <script src="../js/bonos-ar.js?v=1"></script>
@@ -507,6 +508,27 @@
       armarUSD();
     }
 
+    // En el celular, las listas largas muestran las primeras filas y un botón para ver el resto
+    const PLEGADAS = {};
+    function plegar(id, n) {
+      const caja = document.getElementById(id); if (!caja) return;
+      PLEGADAS[id] = n;
+      const tabla = caja.tagName === 'TABLE' ? caja : caja.querySelector('table'); if (!tabla) return;
+      const filas = [...tabla.querySelectorAll('tbody tr')], abierta = caja.dataset.abierta === '1';
+      const cortar = window.matchMedia('(max-width: 640px)').matches && filas.length > n + 2;   // si sobran una o dos, van todas
+      filas.forEach((tr, i) => { tr.style.display = cortar && !abierta && i >= n ? 'none' : ''; });
+      const ancla = tabla.parentElement;
+      let bt = ancla.nextElementSibling && ancla.nextElementSibling.classList.contains('vb-mas') ? ancla.nextElementSibling : null;
+      if (!cortar) { if (bt) bt.remove(); return; }
+      if (!bt) {
+        bt = document.createElement('button'); bt.type = 'button'; bt.className = 'vb-mas'; ancla.after(bt);
+        bt.addEventListener('click', () => { caja.dataset.abierta = caja.dataset.abierta === '1' ? '' : '1'; plegar(id, n); if (caja.dataset.abierta !== '1') bt.scrollIntoView({ block: 'nearest' }); });
+      }
+      bt.textContent = abierta ? 'Ver menos ▴' : `Ver ${filas.length - n} más ▾`;
+      bt.setAttribute('aria-expanded', String(abierta));
+    }
+    window.matchMedia('(max-width: 640px)').addEventListener('change', () => Object.entries(PLEGADAS).forEach(([id, n]) => plegar(id, n)));
+
     // MEP o cable: el mismo bono cotiza con los dos dólares; el cociente entre los dos precios es el canje
     function renderSerie() {
       const nota = document.getElementById('serie-nota'), exp = document.getElementById('serie-explica'); if (!nota) return;
@@ -609,6 +631,7 @@
       el.innerHTML = `<div style="overflow-x:auto"><table class="ladder-table"><thead><tr><th style="text-align:left">Vencimiento</th><th style="text-align:left">Ley argentina contra Nueva York${window.BBGlosario ? BBGlosario.boton('spreadLey') : ''}</th><th style="text-align:left">Contra el Tesoro de EE.UU.${window.BBGlosario ? BBGlosario.boton('spreadUST') : ''}</th></tr></thead><tbody>${filas}${filasCortos}</tbody></table></div>
         <p class="fb-nota">${rLey ? `<strong>Ley:</strong> el mercado pide ${rLey} más por la ley argentina, según el vencimiento. ` : ''}${rUst ? `<strong>Contra el Tesoro de EE.UU.:</strong> el riesgo país de cada Global está ${rUst.startsWith('entre') ? rUst : 'en ' + rUst}.` : 'No se pudieron traer los rendimientos del Tesoro de EE.UU.; el spread contra el Tesoro aparece cuando vuelvan.'}${rCortos ? ` Los de ley argentina que devuelven todo al vencimiento (${lista(conUst)}) están ${rCortos.startsWith('entre') ? rCortos : 'en ' + rCortos}.` : ''}${negativos.length ? ` ${lista(negativos)} ${negativos.length > 1 ? 'rinden' : 'rinde'} menos que el Tesoro de EE.UU. con la misma duration: ${negativos.length > 1 ? 'sus precios no se explican' : 'su precio no se explica'} solo por el riesgo de que no se pague; también influye, por ejemplo, la demanda local de dólares a corto plazo.` : ''}</p>
         <p style="font-size:0.74rem;color:var(--text-subtle);margin:0.5rem 0 0;line-height:1.55">100 pb = 1 punto de TIR. El Tesoro se toma de FRED${fechaUST ? ` (cierre del ${fechaAR(fechaUST)})` : ''}, pasado a tasa efectiva anual e interpolado a la duration modificada de cada bono. Sin BOPREAL ni bonos con TIR negativa.</p>`;
+      plegar('spreads-block', 4);
     }
 
     // ===== Escenarios: la TIR de cada Bonar y Global se mueve lo mismo que el riesgo país (Tesoro de EE.UU. quieto) =====
@@ -622,6 +645,7 @@
       el.innerHTML = `<div style="overflow-x:auto"><table class="ladder-table"><thead><tr><th style="text-align:left">Bono</th><th>Precio hoy</th><th>TIR hoy</th><th>Si baja ${pb} pb</th><th>Si sube ${pb} pb</th></tr></thead><tbody>` +
         lista.map(b => { const sch = flujos(b); return `<tr onclick="window.__showBond('${b.sym}')"><td class="lt-sym">${b.sym}</td><td>US$${fmt(b.price)}</td><td>${tasaPct(b.ytm)}</td><td>${celda(precioA(sch, b.ytm - dy), b.price)}</td><td>${celda(precioA(sch, b.ytm + dy), b.price)}</td></tr>`; }).join('') +
         `</tbody></table></div><p style="font-size:0.74rem;color:var(--text-subtle);margin:0.5rem 0 0;line-height:1.55">Supone que la TIR de cada bono se mueve exactamente lo mismo que el riesgo país y que el rendimiento del Tesoro de EE.UU. no cambia; en la práctica los bonos no se mueven todos igual. El precio sale de descontar de nuevo todos los pagos que faltan, por eso una baja sube el precio un poco más de lo que una suba igual lo baja (convexidad). Tocá un bono para ver su ficha.</p>`;
+      plegar('escenarios-block', 3);
     }
 
     // Próximo pago de cada bono, cada 100 nominales: las fechas más cercanas primero
@@ -631,6 +655,7 @@
       document.querySelector('#pagos tbody').innerHTML = filas.length ? filas.map(({ b, r }) => `<tr onclick="window.__showBond('${b.sym}')">
           <td class="lt-sym">${b.sym}</td><td>${fecha(r.date)}</td><td>${r.cupon > 0 ? 'US$' + fmt(r.cupon) : '—'}</td><td>${r.amort > 0 ? 'US$' + fmt(r.amort) : '—'}</td>
           <td class="lt-ytm">US$${fmt(r.total)}</td><td>${b.price > 0 ? fmt(r.total / b.price * 100) + '%' : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="loading-cell">Sin datos por ahora.</td></tr>';
+      plegar('pagos', 6);
     }
 
     // ---- CER y dólar linked (se carga al abrir la solapa)
@@ -764,6 +789,7 @@
           <td class="lt-extra">${fmt(b.mac)}</td>
           <td>${fmt(b.mod)}</td>
         </tr>`).join('');
+      plegar('ladder', 8);
     }
 
     window.__showBond = function(sym, quieto) {
