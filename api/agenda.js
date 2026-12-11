@@ -333,16 +333,20 @@ async function getArBonds() {
   // A primera hora data912 no lista todos: lo que falta sale de la memoria de la rueda (ver memoriaBonos)
   const lista = await memoriaBonos(Array.isArray(all) ? all : [], fer).then(m => m.lista).catch(() => all);
   const map = Object.fromEntries((Array.isArray(lista) ? lista : []).map(b => [b.symbol, b]));
-  const bonds = AR_BOND_SYMBOLS.map(([sym, usdSym]) => {
-    const d = map[usdSym] || null; // serie D = USD MEP
-    if (!d) return { sym, price: null };
+  const serie = d => {
+    if (!d) return null;
     const price = Number.isFinite(d.c) && d.c > 0 ? d.c : (Number.isFinite(d.px_bid) ? d.px_bid : null);
-    return { sym, price, bid: d.px_bid ?? null, ask: d.px_ask ?? null, pct_change: d.pct_change ?? null, volume: d.v ?? null };
+    return { price, bid: d.px_bid ?? null, ask: d.px_ask ?? null, pct_change: d.pct_change ?? null, volume: d.v ?? null };
+  };
+  // Serie D = dólar MEP (la principal); serie C = dólar cable. ars: precio en pesos, para el dólar implícito de cada uno
+  const bonds = AR_BOND_SYMBOLS.map(([sym, usdSym]) => {
+    const d = serie(map[usdSym]), c = serie(map[usdSym.replace(/D$/, 'C')]), ars = map[sym]?.c > 0 ? map[sym].c : null;
+    return { sym, ...(d || { price: null }), cable: c && c.price > 0 ? c : null, ars };
   });
   // Los precios son para liquidar en 24 h: la TIR se calcula desde el día hábil siguiente a la rueda de la que salen
   // (fuera de horario, la anterior: un precio del jueves visto el viernes a la madrugada liquida el viernes), como en pesos
   const rueda = ruedaDe(Date.now(), fer);
-  return { source: 'mercado AR (precios USD MEP, diferidos)', asOf: new Date().toISOString(), rueda, liquidacion: habilDesde(rueda, 1, fer), bonds };
+  return { source: 'mercado AR (precios USD MEP y cable, diferidos)', asOf: new Date().toISOString(), rueda, liquidacion: habilDesde(rueda, 1, fer), bonds };
 }
 
 // ============================================================

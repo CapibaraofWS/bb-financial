@@ -114,6 +114,14 @@
     .cv-nota { font-size: 0.72rem; padding: 0.15rem 0.55rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
     .cv-fuente { font-size: 0.74rem; color: var(--text-subtle); line-height: 1.6; margin: 0.9rem 0 0; }
     @media (max-width: 640px) { .cv-lienzo { height: 370px; } .cv-vol { height: 140px; } }
+    .vb-bajar{background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:8px;padding:0.45rem 0.85rem;font-size:0.8rem;cursor:pointer;min-height:36px;}
+    .vb-bajar:hover,.vb-bajar:focus-visible{color:var(--text);border-color:var(--accent);}
+    .hm-grupo{font-family:var(--font-mono);font-size:0.66rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-subtle);margin:0.9rem 0 0.4rem;}
+    .hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;}
+    .hm-t{border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.4rem;text-align:center;cursor:pointer;color:var(--text);font:inherit;min-height:56px;}
+    .hm-t strong{display:block;font-family:var(--font-mono);font-size:0.82rem;font-weight:500;}
+    .hm-t span{display:block;font-size:0.8rem;margin-top:0.15rem;}
+    .hm-t:hover,.hm-t:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
   </style>
 </head>
 <body>
@@ -156,7 +164,7 @@
       <details class="tool-info">
         <summary><strong>ℹ️ Sobre esta herramienta</strong> — qué calcula, supuestos y limitaciones</summary>
         <div class="ti-content">
-          <p><strong>Qué hace:</strong> toma el precio en dólares (MEP) de cada bono y calcula su <strong>TIR (yield al vencimiento)</strong>, <strong>duration de Macaulay/Modified</strong> descontando el flujo de fondos real. Cubre tres familias: los <strong>Bonares y Globales del canje 2020</strong> (cupón step-up + amortizaciones, Ley 27.556 y Decreto 676/2020), los <strong>BONTE en dólares</strong> (cupón fijo, bullet) y los <strong>BOPREAL del BCRA</strong> (Serie 1, que amortiza 50% en abr-2027 y 50% en oct-2027 con cupón 5%; y Serie 4, bullet a oct-2028 con cupón 3%).</p>
+          <p><strong>Qué hace:</strong> toma el precio en dólares de cada bono (MEP o cable, según lo que elijas arriba de la curva) y calcula su <strong>TIR (yield al vencimiento)</strong>, <strong>duration de Macaulay/Modified</strong> descontando el flujo de fondos real. Cubre tres familias: los <strong>Bonares y Globales del canje 2020</strong> (cupón step-up + amortizaciones, Ley 27.556 y Decreto 676/2020), los <strong>BONTE en dólares</strong> (cupón fijo, bullet) y los <strong>BOPREAL del BCRA</strong> (Serie 1, que amortiza 50% en abr-2027 y 50% en oct-2027 con cupón 5%; y Serie 4, bullet a oct-2028 con cupón 3%).</p>
           <p><strong>Fórmulas:</strong> TIR resuelve <code>Precio = Σ Flujo_t / (1+TIR)^t</code> por bisección. <code>Macaulay = Σ t·VP(Flujo_t) / Precio</code>. <code>Modified = Macaulay / (1+TIR)</code>. Las curvas del scatter son dos regresiones cuadráticas sobre los puntos (duration, TIR) de los bonos del canje, una por ley, dibujadas solo entre el primer y el último bono de cada una.</p>
           <p><strong>Sobre el precio:</strong> BYMA cotiza los bonos a <strong>precio sucio</strong>, es decir con los intereses corridos ya incluidos — es la plata que efectivamente ponés al comprar. Por eso descontamos los flujos futuros contra ese mismo precio, que es la convención correcta para la TIR.</p>
           <p><strong>Supuestos y limitaciones:</strong></p>
@@ -185,11 +193,27 @@
       </div>
 
       <div class="vb-panel" id="panel-curva">
+        <div class="chart-wrap" style="padding:1rem 1.5rem">
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem 0.9rem;align-items:center">
+            <span style="font-size:0.85rem;color:var(--text-muted)">Precios en</span>
+            <div class="pa-seg" id="serie-usd" role="group" aria-label="Con qué dólar se muestran los precios" style="margin:0"><button type="button" data-v="mep" aria-pressed="true">Dólar MEP</button><button type="button" data-v="cable" aria-pressed="false">Dólar cable (CCL)</button></div>
+          </div>
+          <p class="ch-sub" id="serie-nota" style="margin:0.6rem 0 0">Cargando…</p>
+          <details class="fb-mas"><summary>¿Qué cambia entre MEP y cable, y por qué los precios varían distinto?</summary><div id="serie-explica" style="font-size:0.86rem;color:var(--text-muted);line-height:1.6"></div></details>
+        </div>
+
         <div class="chart-wrap">
           <h3>Curva soberana — TIR × Duration</h3>
           <p class="ch-sub" id="scatter-sub">Cargando precios…</p>
           <div class="chart-canvas-wrap"><canvas id="scatter-chart"></canvas></div>
           <p id="scatter-nota" style="font-size:0.78rem;color:var(--text-subtle);margin-top:0.9rem;line-height:1.55"></p>
+          <div style="display:flex;justify-content:flex-end;margin-top:0.6rem"><button type="button" class="vb-bajar" data-chart="scatter">⬇ Bajar el gráfico como imagen</button></div>
+        </div>
+
+        <div class="chart-wrap">
+          <h3>Cómo se movieron hoy</h3>
+          <p class="ch-sub" id="mapa-sub">Cargando…</p>
+          <div id="mapa-block"></div>
         </div>
 
         <div class="chart-wrap">
@@ -255,6 +279,7 @@
           <p class="ch-sub" id="pesos-sub">Cargando…</p>
           <div class="pa-seg" id="pesos-tasa" role="group" aria-label="Qué tasa mostrar en el gráfico" style="margin:0 0 0.8rem"><button type="button" data-v="tem" aria-pressed="true">TEM</button><button type="button" data-v="tna" aria-pressed="false">TNA</button><button type="button" data-v="tea" aria-pressed="false">TEA</button></div>
           <div class="chart-canvas-wrap"><canvas id="pesos-chart"></canvas></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:0.6rem"><button type="button" class="vb-bajar" data-chart="pesos">⬇ Bajar el gráfico como imagen</button></div>
           <p style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-subtle);line-height:1.6;margin:0.7rem 0 0">TEM = (pago / precio)^(30,4 / días) − 1, con meses de 30,4 días · TNA = rendimiento directo × 365 / días · TEA = (pago / precio)^(365 / días) − 1 · días desde la liquidación (T+1)</p>
           <div style="background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,0.18);border-radius:8px;padding:0.85rem 1.1rem;margin-top:1rem;font-size:0.8rem;color:var(--text-muted);line-height:1.6">
             <strong style="color:#60a5fa">Cómo se calcula.</strong> Las LECAP y BONCAP son <strong>cero cupón capitalizables</strong>: no pagan renta, pagan un único monto al vencimiento. Comparamos el <strong>precio de mercado</strong> del día contra ese <strong>pago final</strong> (fijado en las condiciones de emisión), contando los días desde la liquidación (el día hábil siguiente a la operación), y de ahí salen las tasas. La <strong>TEM</strong> es la que más se usa para comparar letras; la TNA es tasa simple (el rendimiento del plazo llevado a un año, sin capitalizar) y la TEA supone reinvertir a la misma tasa. Son tasas <strong>nominales</strong>: en pesos fijos, sin ajuste por inflación. Los <strong>puntos huecos</strong> son letras con poca liquidez: en los últimos días hábiles operaron menos del 5% de lo que opera una letra típica de la curva, así que su precio puede no ser representativo.
@@ -412,6 +437,8 @@
 
     let bonds = [], bullets = [], boprales = [], TPLS = {}, NORMAS = {}, EMISION_CANJE = '2020-09-04';
     let scatterChart = null;
+    // SERIE: con qué dólar se calculan los bonos (la API manda MEP y cable). armarUSD rehace todo con la serie elegida
+    let SERIE = 'mep', PR_AR = null, armarUSD = null, cfChart = null, RUEDA_PESOS = '';
     let sortKey = 'mod', sortDir = 1;
     // Flujos y estado de cada bono: js/bonos-ar.js (los mismos cálculos que usa la guía aprender-renta-fija)
     const { semis, couponRate, buildSchedule, shiftMonths, buildBulletSchedule, bopRows, buildBopSchedule, flujos, cashflowRows, dias360, pagosCompletos, estadoHoy } =
@@ -426,7 +453,7 @@
           fetch('/api/agenda?source=ar-bonds').then(r=>r.ok?r.json():null),
         ]);
         tpls = jr.templates; TPLS = jr.templates; defs = jr.bonds; bullets = jr.bullets || []; boprales = jr.boprales || []; NORMAS = jr.normasCanje || {}; if (jr.emisionCanje) EMISION_CANJE = jr.emisionCanje;
-        prices = {}; (pr?.bonds||[]).forEach(b => prices[b.sym] = b);
+        PR_AR = pr;
         if (/^\d{4}-\d{2}-\d{2}$/.test(pr?.liquidacion || '')) liq = diaLocal(pr.liquidacion);   // T+1 con feriados
       } catch (e) {
         document.querySelector('#ladder tbody').innerHTML = '<tr><td colspan="10" class="loading-cell">No se pudieron cargar los datos. Probá refrescar.</td></tr>';
@@ -442,6 +469,8 @@
         return { ytm, mac, mod };
       }
 
+      armarUSD = () => {
+      prices = {}; (PR_AR?.bonds || []).forEach(b => { const x = SERIE === 'cable' ? b.cable : b; if (x) prices[b.sym] = x; });
       const canje = defs.map(def => {
         const pinfo = prices[def.sym] || {};
         const m = metrics(pinfo.price, buildSchedule(tpls[def.tpl]));
@@ -459,18 +488,87 @@
       });
       bonds = [...canje, ...bull, ...bops];
       // Para el gráfico de curvas (js/curvas.js): la TIR con el cierre anterior, con los mismos flujos
-      window.BBCurvasUSD = bonds.filter(b => b.kind !== 'bopreal' || b.chart).map(b => {
+      // La solapa Curvas usa siempre MEP
+      if (SERIE === 'mep') window.BBCurvasUSD = bonds.filter(b => b.kind !== 'bopreal' || b.chart).map(b => {
         const sch = b.kind === 'canje' ? buildSchedule(tpls[b.tpl]) : b.kind === 'bullet' ? buildBulletSchedule(b) : buildBopSchedule(b);
         const ant = isFinite(b.pct) && b.price > 0 ? metrics(b.price / (1 + b.pct / 100), sch).ytm : null;
         return { sym: b.chartLabel || b.sym, nombre: b.name, vence: b.maturity, precio: b.price, variacion: b.pct, tasa: b.ytm, tasaAnt: ant, dur: b.mod, operado: (prices[b.sym]?.volume || 0) * (b.price || 0) / 100 };
       }).filter(b => isFinite(b.tasa) && b.tasa >= 0 && isFinite(b.dur));   // con TIR negativa deformaría la curva ajustada
-      window.dispatchEvent(new Event('bb:usd'));
+      if (SERIE === 'mep') window.dispatchEvent(new Event('bb:usd'));
 
       renderScatter();
       renderLadder();
       renderPagos();
       renderSpreads();
       renderEscenarios();
+      renderMapa();
+      renderSerie();
+      };
+      armarUSD();
+    }
+
+    // MEP o cable: el mismo bono cotiza con los dos dólares; el cociente entre los dos precios es el canje
+    function renderSerie() {
+      const nota = document.getElementById('serie-nota'), exp = document.getElementById('serie-explica'); if (!nota) return;
+      const lista = PR_AR?.bonds || [], hay = lista.some(b => b.cable && b.cable.price > 0);
+      const ref = ['AL30', 'GD30'].map(s => lista.find(b => b.sym === s)).find(b => b && b.price > 0 && b.cable && b.cable.price > 0);
+      document.querySelectorAll('#serie-usd button').forEach(x => { x.disabled = !hay && x.dataset.v === 'cable'; x.setAttribute('aria-pressed', String(x.dataset.v === SERIE)); });
+      const nomb = SERIE === 'cable' ? 'dólar cable' : 'dólar MEP', sin = bonds.filter(b => !(b.price > 0)).map(b => b.sym);
+      const k = ref ? ref.price / ref.cable.price - 1 : null;   // cuánto más vale el dólar cable que el MEP
+      const canje = k == null ? '' : Math.abs(k) < 0.0005 ? `Hoy el ${ref.sym} cuesta casi lo mismo en MEP y en cable (US$${fmt(ref.price)}). `
+        : `Hoy el ${ref.sym} cuesta US$${fmt(ref.price)} en MEP y US$${fmt(ref.cable.price)} en cable: el dólar cable vale ${fmt(Math.abs(k) * 100, 1)}% ${k > 0 ? 'más' : 'menos'} que el MEP. `;
+      nota.textContent = !hay ? 'Por ahora no hay precios en dólar cable: todo se muestra en dólar MEP.'
+        : canje + `La curva, la tabla, las fichas, los spreads y los escenarios están calculados en ${nomb}.` + (sin.length ? ` Sin precio en ${nomb}: ${sin.join(', ')}.` : '');
+      const pesos = ref && ref.ars > 0 ? ` En pesos el ${ref.sym} tiene un solo precio ($${fmt(ref.ars, 0)}): dividido por su precio en MEP da el dólar MEP ($${fmt(ref.ars / ref.price, 0)}) y dividido por su precio en cable, el dólar cable ($${fmt(ref.ars / ref.cable.price, 0)}).` : '';
+      const hoy = k == null ? '' : Math.abs(k) < 0.0005 ? ' Hoy los dos dólares valen casi lo mismo, así que los precios casi coinciden.'
+        : ` Como hoy el cable vale ${k > 0 ? 'más' : 'menos'} pesos, el mismo bono cuesta ${k > 0 ? 'menos' : 'más'} dólares cable y su TIR da ${k > 0 ? 'más alta' : 'más baja'}.`;
+      exp.innerHTML = `<p style="margin:0.4rem 0">El bono es el mismo y paga lo mismo: lo que cambia es con qué dólares lo comprás y lo vendés.</p>
+        <ul style="margin:0.4rem 0 0.6rem;padding-left:1.2rem">
+          <li><strong>MEP o dólar bolsa:</strong> dólares en una cuenta en la Argentina. En el mercado es la especie que termina en D (por ejemplo, AL30D).</li>
+          <li><strong>Cable o CCL (contado con liquidación):</strong> dólares en una cuenta en el exterior. Es la especie que termina en C (AL30C).</li>
+        </ul>
+        <p style="margin:0.4rem 0">La diferencia entre los dos dólares se llama <strong>canje</strong>.${pesos}${hoy}</p>
+        <p style="margin:0.4rem 0"><strong>Por qué pueden moverse distinto:</strong> el canje sube o baja según cuántos dólares se buscan afuera y cuántos adentro (por ejemplo, empresas que tienen que pagar en el exterior). Además, en cable varios bonos operan menos, así que una sola operación puede mover más el precio. Por eso el mismo bono puede subir en MEP y bajar en cable el mismo día.</p>
+        <p style="margin:0.4rem 0 0">Si un bono no tiene precio con uno de los dos dólares, aparece sin precio. Los precios son diferidos y pueden variar; es información, no una recomendación.</p>`;
+    }
+
+    // Mapa del día: cuánto cambió el precio de cada bono en la rueda, por familia
+    function renderMapa() {
+      const el = document.getElementById('mapa-block'), sub = document.getElementById('mapa-sub'); if (!el) return;
+      const con = bonds.filter(b => b.price > 0 && isFinite(b.pct));
+      if (!con.length) { el.innerHTML = '<p class="loading-cell">Sin precios por ahora.</p>'; sub.textContent = ''; return; }
+      const grupos = [
+        ['Bonares (ley argentina)', b => b.kind === 'canje' && b.law.includes('Arg')],
+        ['Globales (ley de Nueva York)', b => b.kind === 'canje' && b.law.includes('NY')],
+        ['BONTE en dólares', b => b.kind === 'bullet'],
+        ['BOPREAL del BCRA', b => b.kind === 'bopreal'],
+      ];
+      const tile = b => {
+        const p = b.price > 0 && isFinite(b.pct) ? b.pct : null, a = p == null ? 0 : 0.12 + 0.33 * Math.min(1, Math.abs(p) / 1.5);
+        const bg = !p ? 'var(--bg)' : `rgba(${p > 0 ? '74,222,154' : '255,107,107'},${a.toFixed(2)})`;
+        const txt = p == null ? 'sin precio' : (p > 0 ? '+' : '') + fmt(p) + '%';
+        const aria = p == null ? `${b.sym}: sin precio` : `${b.sym}: ${p > 0 ? 'subió' : p < 0 ? 'bajó' : 'no cambió'}${p ? ' ' + fmt(Math.abs(p)) + '%' : ''}`;
+        return `<button type="button" class="hm-t" style="background:${bg}" onclick="window.__showBond('${b.sym}')" aria-label="${aria}. Ver la ficha"><strong>${b.sym}</strong><span>${txt}</span></button>`;
+      };
+      const suben = con.filter(b => b.pct > 0).length, bajan = con.filter(b => b.pct < 0).length;
+      sub.textContent = `Variación del precio de cada bono en la rueda, en ${SERIE === 'cable' ? 'dólar cable' : 'dólar MEP'}: ${suben} ${suben === 1 ? 'subió' : 'subieron'} y ${bajan} ${bajan === 1 ? 'bajó' : 'bajaron'}. Verde sube y rojo baja; cuanto más intenso, más se movió. Tocá un bono para ver su ficha.`;
+      el.innerHTML = grupos.map(([t, fn]) => { const l = bonds.filter(fn); return l.length ? `<p class="hm-grupo">${t}</p><div class="hm-grid">${l.map(tile).join('')}</div>` : ''; }).join('');
+    }
+
+    // Bajar un gráfico como imagen: fondo oscuro, título, de qué rueda es y la dirección del sitio
+    function bajarImagen(chart, titulo, detalle, archivo) {
+      if (!chart) return;
+      const src = chart.canvas, r = src.width / (src.clientWidth || src.width), pad = 20 * r;
+      const cv = document.createElement('canvas'); cv.width = src.width + 2 * pad; cv.height = src.height + 110 * r;
+      const c = cv.getContext('2d'), ancho = cv.width - 2 * pad;
+      const texto = (t, x, y, tam, color, peso = '') => { let z = tam; do { c.font = `${peso} ${z * r}px system-ui, sans-serif`; z -= 0.5; } while (c.measureText(t).width > ancho && z > 7); c.fillStyle = color; c.fillText(t, x, y); };
+      c.fillStyle = '#0d1015'; c.fillRect(0, 0, cv.width, cv.height);
+      texto(titulo, pad, 30 * r, 18, '#e8edf5', '600');
+      texto(detalle, pad, 52 * r, 12, '#9aa5b8');
+      c.drawImage(src, pad, 66 * r);
+      texto('www.bbfinanzas.com.ar', pad, cv.height - 26 * r, 12, '#4ade9a', '600');
+      texto('Precios diferidos, pueden variar. Es información, no una recomendación.', pad, cv.height - 10 * r, 11, '#757f96');
+      cv.toBlob(bl => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = archivo; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
     }
 
     // ===== Spreads: ley argentina contra Nueva York, y cada Global contra el Tesoro de EE.UU. =====
@@ -566,7 +664,7 @@
       const valid = bonds.filter(b => isFinite(b.ytm) && b.ytm >= 0 && isFinite(b.mod));
       const sub = document.getElementById('scatter-sub');
       if (!valid.length) { sub.textContent = 'Sin datos de precio disponibles.'; return; }
-      sub.textContent = `${valid.length} bonos · TIR anual (USD) vs duration modificada · una curva punteada por ley (regresión cuadrática sobre el canje)`;
+      sub.textContent = `${valid.length} bonos · TIR anual en ${SERIE === 'cable' ? 'dólar cable' : 'dólar MEP'} vs duration modificada · una curva punteada por ley (regresión cuadrática sobre el canje)`;
 
       // Las clases de una misma serie BOPREAL tienen exactamente el mismo flujo de fondos,
       // así que caerían una encima de otra: en el gráfico va una sola por serie.
@@ -668,9 +766,9 @@
         </tr>`).join('');
     }
 
-    window.__showBond = function(sym) {
+    window.__showBond = function(sym, quieto) {
       const b = bonds.find(x=>x.sym===sym); if(!b) return;
-      const el = document.getElementById('bond-detail');
+      const el = document.getElementById('bond-detail'); el.dataset.sym = sym;
       const gl = k => (window.BBGlosario ? BBGlosario.boton(k) : '');
       const tasaTxt = c => fmt(c * 100, c * 100 % 1 ? (c * 1000 % 1 ? 3 : 2) : 0).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '') + '%';
       const cadaCuanto = f => (f === 12 ? 'todos los meses' : f === 2 ? 'cada seis meses' : f === 4 ? 'cada tres meses' : f === 1 ? 'una vez por año' : f + ' veces por año');
@@ -828,6 +926,9 @@
               <label style="font-size:0.78rem;color:var(--text-muted)">Comisión (%)<br><input id="cf-com" type="number" value="0.5" min="0" max="5" step="0.1" style="width:90px;margin-top:0.25rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--font-mono);padding:0.35rem 0.5rem" inputmode="decimal"></label>
             </div>
             <div id="cf-summary" class="fb-grid" style="margin-bottom:1rem"></div>
+            <p class="fb-nota" style="margin:0 0 0.4rem">Lo que cobrás, sumado pago a pago, contra lo que ponés hoy:</p>
+            <div style="position:relative;height:220px;margin-bottom:0.5rem"><canvas id="cf-chart" role="img" aria-label="Gráfico de lo cobrado acumulado contra lo que se pone hoy"></canvas></div>
+            <p class="fb-nota" id="cf-recupera" style="margin:0 0 1rem"></p>
             <div style="overflow-x:auto"><table class="ladder-table" id="cf-table"></table></div>
             <p style="font-size:0.72rem;color:var(--text-subtle);margin-top:0.6rem;line-height:1.5">Flujos calculados sobre el esquema oficial del bono (${esquema}). Asume que cobrás todo hasta el vencimiento (sin reinversión de cupones ni default). Precio y comisión afectan los nominales que comprás. Las comisiones cambian según el broker.</p>
           </details>
@@ -858,6 +959,25 @@
           stat('Total a cobrar', '$'+fmt(sum), '#4ade9a') +
           stat('Ganancia total', (ganancia>=0?'+':'')+'$'+fmt(ganancia), ganancia>=0?'#4ade9a':'#ff6b6b') +
           stat('Multiplicador', fmt(mult)+'x');
+        let acum = 0, recupera = null;
+        const acumulado = rows.map(r => { acum += r.total * f; if (!recupera && monto > 0 && acum >= monto - 0.005) recupera = r.date; return +acum.toFixed(2); });
+        const labels = rows.map(r => mesAR(r.date)), cv = document.getElementById('cf-chart');
+        const ds = [
+          { type: 'line', label: 'Cobrado acumulado', data: acumulado, borderColor: '#4ade9a', backgroundColor: '#4ade9a', borderWidth: 2, pointRadius: 2, tension: 0, order: 1 },
+          { type: 'line', label: 'Lo que ponés hoy', data: rows.map(() => +monto.toFixed(2)), borderColor: '#ffa857', backgroundColor: '#ffa857', borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, order: 2 },
+          { type: 'bar', label: 'Cada pago', data: rows.map(r => +(r.total * f).toFixed(2)), backgroundColor: 'rgba(96,165,250,0.55)', order: 3 },
+        ];
+        if (cfChart && cfChart.canvas === cv) { cfChart.data.labels = labels; cfChart.data.datasets.forEach((d, i) => { d.data = ds[i].data; }); cfChart.update('none'); }
+        else if (cv && rows.length) {
+          if (cfChart) cfChart.destroy();
+          const eje = { color: '#7a8599', font: { family: 'DM Mono', size: 10 } };
+          cfChart = new Chart(cv, { data: { labels, datasets: ds }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { labels: { color: '#7a8599', font: { family: 'DM Mono', size: 11 }, boxWidth: 12 } }, tooltip: { callbacks: { title: it => fechaAR(rows[it[0].dataIndex].date), label: c => `${c.dataset.label}: US$${fmt(c.raw)}` } } },
+            scales: { x: { ticks: { ...eje, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 }, grid: { display: false } }, y: { beginAtZero: true, ticks: { ...eje, callback: v => 'US$' + Number(v).toLocaleString('es-AR') }, grid: { color: 'rgba(255,255,255,0.05)' } } } } });
+        }
+        document.getElementById('cf-recupera').textContent = !(monto > 0) || !rows.length ? '' : recupera
+          ? `Con lo que paga el bono, recuperás los US$${fmt(monto)} que ponés hoy el ${fechaAR(recupera)}, sin reinvertir lo que cobrás. Hasta el vencimiento cobrás US$${fmt(acum)} en total.`
+          : `Lo que paga de acá al vencimiento (US$${fmt(acum)}) no llega a cubrir los US$${fmt(monto)} que ponés hoy.`;
       }
       ['cf-monto','cf-com'].forEach(id=>document.getElementById(id).addEventListener('input', renderCF));
       if (conTir) {
@@ -873,7 +993,7 @@
         mostrar(b.price, b.ytm);
       }
       renderCF();
-      el.scrollIntoView({behavior:'smooth',block:'nearest'});
+      if (!quieto) el.scrollIntoView({behavior:'smooth',block:'nearest'});
     };
     function stat(label,val,color){ return `<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:0.75rem 0.9rem">
       <p style="font-family:var(--font-mono);font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-subtle);margin-bottom:0.3rem">${label}</p>
@@ -902,6 +1022,7 @@
 
       const asOf = data.asOf ? new Date(data.asOf).toLocaleString('es-AR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}) : '';
       // Con precios del día (data912) se muestra la rueda y la hora; si no, el cierre que ArgentinaDatos publica a la noche
+      RUEDA_PESOS = data.rueda || '';
       const rueda = data.rueda ? data.rueda.slice(8, 10) + '/' + data.rueda.slice(5, 7) : '';
       const hora = data.asOf ? new Date(data.asOf).toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}) : '';
       // data912 no trae la hora de cada precio: si la rueda ya terminó (es de otro día o pasaron las 17 h), son precios de cierre
@@ -1034,6 +1155,18 @@
       if (t.dataset.tab==='cer') { loadCer().then(()=>{ if(cerChart) cerChart.resize(); }); }
     }));
     // Selector de tasa del gráfico de pesos
+    document.getElementById('serie-usd').addEventListener('click', ev => {
+      const bt = ev.target.closest('button[data-v]'); if (!bt || bt.disabled || bt.dataset.v === SERIE || !armarUSD) return;
+      SERIE = bt.dataset.v;
+      const det = document.getElementById('bond-detail'), abierta = det.innerHTML.trim() ? det.dataset.sym : '';
+      armarUSD();
+      if (abierta) window.__showBond(abierta, true);
+    });
+    document.querySelectorAll('.vb-bajar').forEach(bt => bt.addEventListener('click', () => {
+      const dia = d => (d ? ' · rueda del ' + fechaAR(d) : '');
+      if (bt.dataset.chart === 'scatter') bajarImagen(scatterChart, 'Curva soberana en dólares: TIR y duration', `Precios en ${SERIE === 'cable' ? 'dólar cable' : 'dólar MEP'}${dia(PR_AR?.rueda)}`, `bbfinanzas-curva-dolares-${SERIE}${PR_AR?.rueda ? '-' + PR_AR.rueda : ''}.png`);
+      else bajarImagen(pesosChart, 'Curva en pesos: LECAP y BONCAP', `Tasa ${(document.querySelector('#pesos-tasa [aria-pressed="true"]') || {}).textContent || ''}${dia(RUEDA_PESOS)}`, `bbfinanzas-curva-pesos${RUEDA_PESOS ? '-' + RUEDA_PESOS : ''}.png`);
+    }));
     document.querySelectorAll('#esc-pb button').forEach(bt => bt.addEventListener('click', () => {
       document.querySelectorAll('#esc-pb button').forEach(x => x.setAttribute('aria-pressed', String(x === bt)));
       renderEscenarios();
