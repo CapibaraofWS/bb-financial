@@ -675,7 +675,7 @@
         const ley = ok(A) && ok(G) ? A.ytm - G.ytm : null;
         const ust = curva && ok(G) && isFinite(G.mod) ? G.ytm - ustA(G.mod) : null;
         if (ley != null) leyes.push(ley); if (ust != null) usts.push(ust);
-        return `<tr><td class="lt-sym">${anio}</td><td>${ley != null ? `${al} − ${gd}: <strong style="color:var(--text)">${pb(ley)}</strong>` : '—'}</td><td>${ust != null ? `${gd}: <strong style="color:var(--text)">${pb(ust)}</strong>` : '—'}</td></tr>`;
+        return `<tr><td class="lt-sym">${anio}</td><td>${ley != null ? `<span><span style="white-space:nowrap">${al} − ${gd}:</span> <strong style="color:var(--text);white-space:nowrap">${pb(ley)}</strong></span>` : '—'}</td><td>${ust != null ? `<span><span style="white-space:nowrap">${gd}:</span> <strong style="color:var(--text);white-space:nowrap">${pb(ust)}</strong></span>` : '—'}</td></tr>`;
       }).join('');
       const sinMas = v => pb(v).replace('+', ''), num = v => sinMas(v).replace(' pb', '');
       const rango = L => L.length ? (Math.min(...L) === Math.max(...L) ? sinMas(L[0]) : `entre ${num(Math.min(...L))} y ${sinMas(Math.max(...L))}`) : null;

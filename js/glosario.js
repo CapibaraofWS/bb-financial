@@ -54,7 +54,8 @@
   };
 
   var css = '.gl-i{position:relative;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:0.3rem;padding:0;border:1px solid currentColor;border-radius:50%;background:none;color:var(--text-subtle);font:italic 700 0.6rem/1 Georgia,serif;letter-spacing:0;text-transform:none;cursor:help;vertical-align:1px;opacity:0.8}' +
-    '.gl-i::after{content:"";position:absolute;inset:-9px}' +
+    // La "i" va por CSS: así no se mete en el texto del encabezado (las tablas en tarjetas del celular lo usan de rótulo)
+    '.gl-i::before{content:"i"}.gl-i::after{content:"";position:absolute;inset:-9px}' +
     '.gl-i:hover,.gl-i[aria-expanded="true"]{color:var(--accent);opacity:1}' +
     '.gl-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}' +
     '#gl-pop{position:absolute;z-index:1000;max-width:300px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:0.7rem 0.85rem;box-shadow:0 10px 28px rgba(0,0,0,0.5);font:400 0.8rem/1.5 var(--font-body);color:var(--text-muted);text-align:left;white-space:normal;letter-spacing:0;text-transform:none}' +
@@ -64,7 +65,7 @@
 
   function boton(clave) {
     var d = G[clave]; if (!d) return '';
-    return '<button type="button" class="gl-i" data-gl="' + clave + '" aria-label="Qué es: ' + d.t + '" aria-expanded="false" aria-controls="gl-pop">i</button>';
+    return '<button type="button" class="gl-i" data-gl="' + clave + '" aria-label="Qué es: ' + d.t + '" aria-expanded="false" aria-controls="gl-pop"></button>';
   }
   function texto(clave) { var d = G[clave]; return d ? d.t + ': ' + d.que + ' ' + d.como + ' Ejemplo: ' + d.ej : ''; }
 
