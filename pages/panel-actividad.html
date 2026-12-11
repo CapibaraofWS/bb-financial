@@ -176,8 +176,9 @@
     const proximo = re => { const e = cal && cal.eventos && cal.eventos.find(x => re.test(x.titulo) && x.fecha >= P.hoyISO()); return e ? 'Próximo dato: ' + P.fechaCorta(e.fecha) : ''; };
     // Variación contra el mismo mes del año anterior, a partir del índice
     const interanual = s => s.map((x, i) => { const y = s.find(z => z.fecha === (Number(x.fecha.slice(0, 4)) - 1) + x.fecha.slice(4)); return y ? { fecha: x.fecha, valor: (x.valor / y.valor - 1) * 100 } : null; }).filter(Boolean);
-    const espera = (id, que) => '<article class="pa-card" id="' + id + '"><p class="que">' + que + '</p><p class="grande">—</p><p class="contexto">Cargando…</p></article>';
-    const k = $('kpis'); k.innerHTML = '<article class="pa-card" id="k1"></article><article class="pa-card" id="k2"></article>' + espera('k3', 'Industria (IPI) · contra un año atrás') + espera('k4', 'Construcción (ISAC) · contra un año atrás');
+    const k = $('kpis'); k.innerHTML = '<article class="pa-card" id="k1"></article><article class="pa-card" id="k2"></article><article class="pa-card" id="k3"></article><article class="pa-card" id="k4"></article>';
+    P.tarjeta('k3', { que: 'Industria (IPI) · contra un año atrás', grande: '—', contexto: 'Cargando…' });
+    P.tarjeta('k4', { que: 'Construcción (ISAC) · contra un año atrás', grande: '—', contexto: 'Cargando…' });
     const cls = v => v > 0.05 ? 'mejor' : v < -0.05 ? 'peor' : '';
 
     if (mm.length > 1) {
