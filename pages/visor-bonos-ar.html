@@ -36,13 +36,6 @@
   {"@context":"https://schema.org","@type":"WebApplication","author":{"@type":"Person","@id":"https://www.bbfinanzas.com.ar/#bruno","name":"Bruno Behr","url":"https://www.bbfinanzas.com.ar/pages/sobre-el-proyecto"},"name":"Visor de Bonos AR — Curva, TIR y Duration","description":"Precios y TIR de los bonos argentinos en dólares (Bonares, Globales y BOPREAL), LECAP y BONCAP en pesos, bonos CER y dólar linked, con la fecha y el monto del próximo pago de cada uno.","url":"https://www.bbfinanzas.com.ar/pages/visor-bonos-ar","applicationCategory":"FinanceApplication","operatingSystem":"Web","browserRequirements":"Requiere JavaScript","inLanguage":"es-AR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"ARS"},"creator":{"@id":"https://www.bbfinanzas.com.ar/#bruno"},"publisher":{"@id":"https://www.bbfinanzas.com.ar/#organizacion"},"audience":{"@type":"Audience","geographicArea":{"@type":"Country","name":"Argentina"}}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-    {"@type":"Question","name":"¿Qué es la TIR de un bono?","acceptedAnswer":{"@type":"Answer","text":"Es la tasa que iguala el precio que se paga hoy con el valor presente de todos los pagos futuros del bono, cupones y amortizaciones. Es el rendimiento anual que se obtiene si el bono se mantiene hasta el vencimiento, se cobra todo lo prometido y lo cobrado se reinvierte a esa misma tasa."}},
-    {"@type":"Question","name":"¿Qué diferencia hay entre un Bonar y un Global?","acceptedAnswer":{"@type":"Answer","text":"Tienen el mismo emisor, el Estado argentino, y una jurisdicción distinta. Los Bonares (AL) se rigen por ley argentina y los Globales (GD) por ley de Nueva York."}},
-    {"@type":"Question","name":"¿Cuándo pagan los Bonares y Globales?","acceptedAnswer":{"@type":"Answer","text":"Los bonos del canje de 2020 pagan dos veces por año, el 9 de enero y el 9 de julio. Si esa fecha cae en un día no hábil, el pago pasa al día hábil siguiente."}}
-  ]}
-  </script>
-  <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://www.bbfinanzas.com.ar/"},{"@type":"ListItem","position":2,"name":"Bonos AR","item":"https://www.bbfinanzas.com.ar/pages/visor-bonos-ar"}]}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -96,13 +89,6 @@
     .badge-bcra{background:rgba(187,167,232,0.12);color:#bba7e8;}
     .vb-disclaimer{background:rgba(255,184,77,0.06);border:1px solid rgba(255,184,77,0.2);border-radius:10px;padding:1rem 1.25rem;font-size:0.8rem;color:var(--text-muted);line-height:1.6;margin-top:1.5rem;}
     .loading-cell{padding:3rem;text-align:center;color:var(--text-subtle);font-family:var(--font-mono);font-size:0.85rem;}
-    .acc-item{border:1px solid var(--border);border-radius:10px;margin-bottom:0.75rem;overflow:hidden;background:var(--bg-card);}
-    .acc-item summary{padding:1rem 1.25rem;cursor:pointer;font-family:var(--font-display);font-size:1.02rem;color:var(--text);list-style:none;}
-    .acc-item summary::-webkit-details-marker{display:none;}
-    .acc-item[open] summary{border-bottom:1px solid var(--border);color:var(--accent);}
-    .acc-body{padding:1.1rem 1.25rem;font-size:0.88rem;color:var(--text-muted);line-height:1.7;}
-    .acc-body code{background:var(--bg);padding:0.05rem 0.4rem;border-radius:4px;font-family:var(--font-mono);font-size:0.82rem;color:var(--accent);}
-    .acc-body .cite{display:block;margin-top:0.6rem;font-size:0.75rem;color:var(--text-subtle);font-style:italic;}
     .tool-info{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;margin-bottom:1.25rem;overflow:hidden;}
     .tool-info summary{padding:0.75rem 1.1rem;cursor:pointer;font-size:0.85rem;color:var(--text-muted);}
     .tool-info .ti-content{padding:0.85rem 1.1rem 1.1rem;font-size:0.82rem;color:var(--text-muted);line-height:1.7;}
@@ -189,7 +175,7 @@
         <button class="vb-tab" data-tab="curva">💲 Bonos en dólares</button>
         <button class="vb-tab" data-tab="pesos">💵 Pesos: LECAP &amp; BONCAP</button>
         <button class="vb-tab" data-tab="cer">📊 CER y dólar linked</button>
-        <button class="vb-tab" data-tab="aprender">📚 Centro de Aprendizaje</button>
+        <a class="vb-tab" href="aprender-renta-fija" style="text-decoration:none">📚 Centro de Aprendizaje ↗</a>
       </div>
 
       <!-- ===== TAB CURVA ===== -->
@@ -335,73 +321,6 @@
       </div>
 
       <!-- ===== TAB APRENDER ===== -->
-      <div class="vb-panel" id="panel-aprender">
-        <details class="acc-item" open>
-          <summary>¿Qué es la TIR (yield al vencimiento) de un bono?</summary>
-          <div class="acc-body">
-            <p>La <strong>TIR</strong> es la tasa que iguala el precio que pagás hoy con el valor presente de todos los flujos futuros (cupones + amortizaciones). Es el rendimiento anual que obtenés <em>si mantenés el bono hasta el final y cobrás todo</em>.</p>
-            <p>Por eso un bono que cotiza a 64 USD y promete devolver 100 en cuotas rinde mucho más que su cupón: la ganancia de capital (comprar barato, cobrar a la par) se suma al cupón.</p>
-            <span class="cite">Fabozzi, Bond Markets, Analysis and Strategies, 8e — Cap. 3.</span>
-          </div>
-        </details>
-        <details class="acc-item">
-          <summary>Duration: ¿por qué importa?</summary>
-          <div class="acc-body">
-            <p>La <strong>duration de Macaulay</strong> es el plazo promedio ponderado en que recuperás tu plata (en años). La <strong>modified duration</strong> mide cuánto cae el precio si la TIR sube 1%: un bono con mod duration 5 pierde ~5% si su rendimiento sube un punto.</p>
-            <p>Los bonos cortos (AL29, AL30) tienen duration baja (~1.5-2) → menos sensibles a tasas. Los largos (AE38, GD41) tienen duration alta (~5-6) → más riesgo de precio pero más upside si comprime el riesgo país.</p>
-            <span class="cite">Dumrauf, Análisis Cuantitativo de Bonos — Cap. duration y convexidad.</span>
-          </div>
-        </details>
-        <details class="acc-item">
-          <summary>¿Por qué la curva tiene esa forma de "joroba"?</summary>
-          <div class="acc-body">
-            <p>En un país de riesgo normal, a más plazo, más rendimiento (curva ascendente). En Argentina la curva suele estar <strong>invertida o en joroba</strong>: los bonos cortos rinden parecido o más que los largos porque el mercado descuenta riesgo de evento (reestructuración) en el corto plazo. Cuando el riesgo país baja, la curva tiende a "normalizarse".</p>
-            <p>Las líneas punteadas del gráfico son <strong>regresiones cuadráticas</strong>, una por ley (verde para Nueva York, azul para la argentina), que resumen la forma de cada curva. Solo se dibujan entre el primer y el último bono, porque fuera de ese tramo no hay precios que las sostengan: bonos por encima de la línea están "baratos" en términos relativos (más TIR para su duration), por debajo "caros".</p>
-          </div>
-        </details>
-        <details class="acc-item">
-          <summary>Ley Argentina (Bonar, AL/AE) vs Ley Nueva York (Global, GD)</summary>
-          <div class="acc-body">
-            <p>Mismo emisor (el Estado argentino), distinta jurisdicción legal. Los <strong>Globales (GD)</strong> bajo ley NY ofrecen más protección al acreedor en un default → suelen rendir <strong>menos</strong> (son más "seguros"). Los <strong>Bonares (AL/AE)</strong> bajo ley local rinden <strong>más</strong> por ese riesgo legal extra. La diferencia de TIR entre el AL y el GD del mismo vencimiento es el "spread de legislación".</p>
-          </div>
-        </details>
-        <details class="acc-item">
-          <summary>Cupón step-up y amortización: cómo leer estos bonos</summary>
-          <div class="acc-body">
-            <p>Los bonos del canje 2020 son <strong>step-up</strong>: arrancan pagando 0.125% y suben con los años (hasta 1.75-5% según el bono). Además <strong>amortizan</strong>: devuelven el capital en cuotas semestrales, no todo al final. Por eso para valuarlos hay que descontar el flujo completo, no mirar solo el cupón.</p>
-            <p>Si querés ver el desglose campo por campo de un prospecto real, leé nuestra nota: <a href="blog/como-leer-prospecto-bono" style="color:var(--accent)">Cómo leer el prospecto del AL30 →</a></p>
-            <span class="cite">Decreto 701/2020 — términos del canje de deuda soberana.</span>
-          </div>
-        </details>
-        <details class="acc-item">
-          <summary>CER y tasa real: qué es y cómo se compara con la tasa fija</summary>
-          <div class="acc-body">
-            <p>Los bonos <strong>CER</strong> ajustan su capital por inflación (el coeficiente CER que publica el BCRA). Su rendimiento se mide en <strong>tasa real</strong>: lo que ganás <em>por encima</em> de la inflación. Una tasa real de +7% significa "inflación + 7%". Una tasa real <strong>negativa</strong> (como suele pasar en los CER cortos) significa que el mercado acepta perder un poco contra la inflación a cambio de cobertura.</p>
-            <p>Una <strong>LECAP/BONCAP</strong> en cambio es <strong>tasa fija nominal</strong>: sabés exactamente cuántos pesos cobrás, pero si la inflación se dispara, perdés poder adquisitivo. CER te cubre de la inflación; la tasa fija rinde más que la CER si la inflación termina siendo menor que la que espera el mercado.</p>
-            <span class="cite">Dumrauf, Análisis Cuantitativo de Bonos — bonos indexados.</span>
-          </div>
-        </details>
-        <details class="acc-item">
-          <summary>Tasa real: ¿la tasa fija le gana a la inflación?</summary>
-          <div class="acc-body">
-            <p>Una LECAP que rinde 27% anual no te dice nada por sí sola: lo que importa es cuánto rinde <em>por encima de la inflación</em>. Esa es la <strong>tasa real</strong>: <code>real = (1 + TEA) / (1 + inflación esperada) − 1</code>.</p>
-            <p>En la solapa de pesos comparamos la TEA de la letra con liquidez normal de plazo más cercano a un año contra el <strong>REM</strong> (Relevamiento de Expectativas de Mercado del BCRA: lo que esperan los economistas para los próximos 12 meses). Como las letras suelen vencer antes del año, mostramos la tasa real hasta el vencimiento y su equivalente anual. Si da <strong>positiva</strong>, la tasa fija le gana a la inflación proyectada. Si da <strong>negativa</strong>, el mercado está pagando menos que la inflación esperada; los instrumentos ajustados por CER, en cambio, siguen a la inflación.</p>
-            <p>Ojo con la trampa: el REM es una <em>expectativa</em>, no un dato. Si la inflación real termina siendo más alta, tu tasa real efectiva va a ser peor que la que muestra el cuadro. La apuesta de comprar tasa fija es justamente que la inflación baje más de lo que el mercado descuenta.</p>
-            <span class="cite">Fabozzi, Bond Markets 8e — inflation-linked bonds; BCRA, REM.</span>
-          </div>
-        </details>
-        <details class="acc-item">
-          <summary>BOPREAL: por qué no es lo mismo que un bono del Tesoro</summary>
-          <div class="acc-body">
-            <p>Los <strong>BOPREAL</strong> (Bonos para la Reconstrucción de una Argentina Libre) los emite el <strong>BCRA</strong>, no el Tesoro. Nacieron para ordenar la deuda que las empresas tenían con el exterior (importaciones y dividendos frenados), pero se negocian en el mercado secundario como cualquier otro bono.</p>
-            <p>Dos series siguen vivas. La <strong>Serie 1</strong> vence el 31-oct-2027, paga cupón 5% anual semestral y devuelve el capital en dos cuotas de 50% (30-abr-2027 y 31-oct-2027). La <strong>Serie 4</strong> vence el 31-oct-2028, paga 3% anual semestral y es <em>bullet</em>: todo el capital al final.</p>
-            <p>Cada serie está partida en clases (1A, 1B, 1C, 1D / 4A, 4B). <strong>El flujo de fondos de todas las clases de una misma serie es idéntico</strong>: sólo cambia la opción de rescate anticipado a favor del tenedor. Por eso en el gráfico dibujamos un solo punto por serie —el de la clase más líquida— y las demás quedan en la tabla.</p>
-            <p>Dos cosas que la TIR de acá <em>no</em> captura: que el emisor es el Banco Central (otro riesgo de crédito, distinto al soberano) y que ciertos tramos se pueden usar para cancelar obligaciones impositivas y aduaneras — un beneficio que hace que coticen más caros de lo que sugiere el flujo puro.</p>
-            <span class="cite">BCRA, Comunicaciones "B" del régimen BOPREAL.</span>
-          </div>
-        </details>
-      </div>
-
     </div>
     <p style="text-align:center;color:var(--text-subtle);font-size:0.78rem;line-height:1.6;padding:1.5rem 1rem 2.5rem;margin:0">Hecho y revisado por <a href="sobre-el-proyecto" style="color:var(--text-muted)">Bruno Behr</a> · <a href="metodologia" style="color:var(--text-muted)">Cómo calculamos y de dónde salen los datos</a></p>
   </main>
@@ -1023,7 +942,7 @@
     }
 
     // Tabs
-    document.querySelectorAll('.vb-tab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.vb-tab[data-tab]').forEach(t=>t.addEventListener('click',()=>{
       document.querySelectorAll('.vb-tab').forEach(x=>x.classList.remove('active'));
       document.querySelectorAll('.vb-panel').forEach(x=>x.classList.remove('active'));
       t.classList.add('active');
@@ -1057,6 +976,7 @@
 
     // Enlace directo a una pestaña (por ejemplo, #pesos)
     const h = location.hash.slice(1);
+    if (h === 'aprender') { location.replace('aprender-renta-fija'); return; }   // la solapa vieja pasó a ser una página
     const tb = /^[a-z]+$/.test(h) && document.querySelector('.vb-tab[data-tab="' + h + '"]');
     if (tb) tb.click();
   })();
