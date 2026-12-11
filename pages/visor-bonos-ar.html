@@ -361,6 +361,8 @@
     const yrs = d => dias(liq, typeof d === 'string' ? diaLocal(d) : d) / 365.25;
     const fmt = (n, d=2) => (n==null||!isFinite(n)) ? '—' : Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
     const fechaAR = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : (iso || '—'));   // dd/mm/aaaa
+    // Datos mensuales (inflación, REM): el mes, no el último día ('oct. 2026')
+    const mesAR = iso => (/^\d{4}-\d{2}/.test(iso || '') ? ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+iso.slice(5, 7) - 1] + '. ' + iso.slice(0, 4) : (iso || '—'));
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // Tasa en %: si no hay valor, solo la raya (no "—%")
     const tasaPct = (v, d=2) => (v==null||!isFinite(v)) ? '—' : fmt(v*100, d) + '%';
@@ -911,7 +913,7 @@
           ${ref.volumen > 0 ? `El ${ref.sym} operó $${M(ref.volumen)} M por día ${ref.volDias > 1 ? `(mediana de los últimos ${ref.volDias} días hábiles)` : 'el último día'}${data.volumenMediana ? `; la letra típica de la curva, $${M(data.volumenMediana)} M` : ''}. ` : ''}<code>real hasta el vencimiento = ((1 + TEA) / (1 + inflación esperada))^(días/365) − 1</code>. El REM es una expectativa <em>a 12 meses</em>: la repartimos pareja en el plazo de la letra. La cifra anual supone reinvertir a la misma tasa hasta completar el año.
           ${aptas.every(b => b.dtm < 330) ? 'Hoy ninguna letra con liquidez normal llega a un año, así que usamos la más larga.' : 'Usamos la letra con liquidez normal de plazo más cercano a un año.'}
           ${fuera.length ? `No usamos ${fuera.join(', ')} porque ${fuera.length === 1 ? 'operó' : 'operaron'} poco. ` : ''}El resultado cambia según la letra elegida.
-          El REM es del ${data.rem.fecha} y es una <strong>proyección</strong>, no un dato cerrado: si la inflación termina siendo más alta, la tasa real va a ser peor.
+          El REM es el de ${mesAR(data.rem.fecha)} y es una <strong>proyección</strong>, no un dato cerrado: si la inflación termina siendo más alta, la tasa real va a ser peor.
         </p>`;
       }
 
@@ -919,15 +921,15 @@
       const mb = document.getElementById('macro-block');
       const macro = [
         ['CER', data.cer, v => v.toLocaleString('es-AR',{maximumFractionDigits:2}), '#e8c97a'],
-        ['Inflación mensual', data.inflacionMensual, v => v.toFixed(1)+'%', '#ffa857'],
-        ['Inflación interanual', data.inflacionInteranual, v => v.toFixed(1)+'%', '#ff6b6b'],
-        ['REM inflación 12m', data.rem, v => v.toFixed(1)+'%', '#bba7e8'],
+        ['Inflación mensual', data.inflacionMensual, v => fmt(v, 1)+'%', '#ffa857', true],
+        ['Inflación interanual', data.inflacionInteranual, v => fmt(v, 1)+'%', '#ff6b6b', true],
+        ['REM inflación 12m', data.rem, v => fmt(v, 1)+'%', '#bba7e8', true],
         ['TAMAR (plazo fijo mayorista)', data.tamar, v => fmt(v)+'%', '#4ade9a'],
         ['BADLAR privados', data.badlar, v => fmt(v)+'%', '#60a5fa'],
       ].filter(([, d]) => d && isFinite(d.valor));
       mb.innerHTML = macro.length
         ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0.75rem">
-             ${macro.map(([label, d, fmtv, color]) => stat(`${label} · ${d.fecha}`, fmtv(d.valor), color)).join('')}
+             ${macro.map(([label, d, fmtv, color, mensual]) => stat(`${label} · ${mensual ? mesAR(d.fecha) : fechaAR(d.fecha)}`, fmtv(d.valor), color)).join('')}
            </div>`
         : '<p class="loading-cell">Sin datos del BCRA en este momento.</p>';
 
