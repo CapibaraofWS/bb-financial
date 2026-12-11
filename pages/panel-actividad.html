@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png" />
   <link rel="apple-touch-icon" href="/assets/favicon-180.png" />
   <title>Actividad económica en la Argentina: EMAE, PBI, industria y construcción — BB Finanzas</title>
-  <meta name="description" content="Cómo viene la economía argentina con los datos del INDEC: el estimador mensual de actividad (EMAE), el PBI y qué parte puso cada componente, la producción industrial (IPI), la construcción (ISAC) y la confianza del consumidor de la UTDT, con su evolución y la fecha del próximo dato. Se actualiza solo." />
+  <meta name="description" content="Cómo viene la economía argentina con los datos del INDEC: el estimador mensual de actividad (EMAE), el PBI y qué parte puso cada componente, la producción industrial (IPI), la construcción (ISAC) y, de la UTDT, la confianza del consumidor, el Índice Líder y la confianza en el gobierno, con su evolución y la fecha del próximo dato. Se actualiza solo." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://www.bbfinanzas.com.ar/pages/panel-actividad" />
   <meta property="og:type" content="website" />
@@ -79,7 +79,7 @@
       <a class="pa-volver" href="panel-argentina" data-volver><span class="t">Panel Argentina</span><i aria-hidden="true">←</i></a>
       <p class="pa-eyebrow" data-bandera>Panel Argentina · Actividad</p>
       <h1>Cómo viene la economía</h1>
-      <p class="sub">El estimador mensual de actividad, el PBI, la industria, la construcción y el ánimo de los consumidores, con su evolución y la fecha del próximo dato. Con las series del INDEC y la Universidad Torcuato Di Tella.</p>
+      <p class="sub">El estimador mensual de actividad, el PBI, la industria, la construcción, el ánimo de los consumidores, el Índice Líder y la confianza en el gobierno, con su evolución y la fecha del próximo dato. Con las series del INDEC y la Universidad Torcuato Di Tella.</p>
     </section>
 
     <div class="container" style="padding-bottom:4rem">
@@ -133,6 +133,26 @@
         <p class="fuente">Fuente: <a href="https://www.utdt.edu/ver_contenido.php?id_contenido=2575&amp;id_item_menu=4982" target="_blank" rel="noopener">Universidad Torcuato Di Tella, Centro de Investigación en Finanzas</a>.</p>
       </section>
 
+      <section class="pa-graf" aria-labelledby="g-lider-t">
+        <div class="pa-graf-cab"><div>
+          <h3 id="g-lider-t">Lo que anticipa la actividad: el Índice Líder</h3>
+          <p class="ayuda" id="g-lider-ayuda"><strong>Qué ves:</strong> el Índice Líder de la Universidad Torcuato Di Tella junta diez series que suelen moverse antes que el resto de la economía, para anticipar cuándo cambia la tendencia. La línea es el índice, sin estacionalidad; las barras muestran qué parte de esas diez series subió en cada mes. Por encima de 50%, sube la mayoría.</p>
+        </div><button type="button" class="pa-bajar" data-exportar="g-lider" data-titulo="Índice Líder" data-fuente="Universidad Torcuato Di Tella">⬇ Imagen</button></div>
+        <div class="pa-mini" id="m-lider"></div>
+        <div class="lienzo"><canvas id="g-lider" aria-label="Índice Líder de la actividad y porcentaje de sus componentes en alza"></canvas></div>
+        <p class="fuente">Fuente: <a href="https://www.utdt.edu/ver_contenido.php?id_contenido=3146&amp;id_item_menu=6227" target="_blank" rel="noopener">Universidad Torcuato Di Tella, Centro de Investigación en Finanzas</a>.</p>
+      </section>
+
+      <section class="pa-graf" aria-labelledby="g-icg-t">
+        <div class="pa-graf-cab"><div>
+          <h3 id="g-icg-t">La confianza en el gobierno</h3>
+          <p class="ayuda" id="g-icg-ayuda"><strong>Qué ves:</strong> el Índice de Confianza en el Gobierno de la Universidad Torcuato Di Tella. Cada mes, una encuesta pregunta cómo se ve al gobierno nacional en cinco aspectos: la imagen general, si gobierna pensando en el bien general, cómo administra el gasto, la honestidad de los funcionarios y la capacidad para resolver los problemas del país. Va de 0 a 5: cuanto más alto, más confianza. Se mide igual desde 2001, así que sirve para comparar distintos momentos. La línea fina es cada mes y la gruesa, el promedio de los últimos 12.</p>
+        </div><button type="button" class="pa-bajar" data-exportar="g-icg" data-titulo="Confianza en el gobierno" data-fuente="Universidad Torcuato Di Tella">⬇ Imagen</button></div>
+        <div class="pa-mini" id="m-icg"></div>
+        <div class="lienzo"><canvas id="g-icg" aria-label="Índice de Confianza en el Gobierno"></canvas></div>
+        <p class="fuente">Fuente: <a href="https://www.utdt.edu/ver_contenido.php?id_contenido=1351&amp;id_item_menu=2970" target="_blank" rel="noopener">Universidad Torcuato Di Tella, Escuela de Gobierno</a>.</p>
+      </section>
+
       <section class="bb-faq" style="margin-top:3rem" aria-labelledby="como-t">
         <h2 id="como-t" style="font-family:var(--font-display);font-weight:400;font-size:1.5rem;letter-spacing:-0.01em;margin:0 0 0.75rem">Cómo leer estos números</h2>
         <p>El <strong>EMAE</strong> es la mejor señal mensual de cómo viene el PBI. Para ver qué sectores lo explican y los datos que salen antes, mirá <a href="panel-sectores">sector por sector</a>. Hay dos comparaciones útiles: <strong>contra el mes anterior</strong>, sin estacionalidad, que muestra el último movimiento, y <strong>contra el mismo mes del año anterior</strong>, que muestra si la economía está más grande o más chica que hace un año.</p>
@@ -166,7 +186,7 @@
   (async function () {
     const P = BBPanel, $ = id => document.getElementById(id), num = P.num;
     // Todo se pide a la vez y cada parte se dibuja apenas llega lo suyo: si una fuente tarda, no frena al EMAE
-    const pIcc = P.API.icc(), pInd = P.API.industria(), pPbi = P.json('/api/indec?pbi=1');
+    const pIcc = P.API.icc(), pInd = P.API.industria(), pPbi = P.json('/api/indec?pbi=1'), pOtras = P.json('/api/indec?otrasfuentes=1');
     const [em, cal] = await Promise.all([P.API.emae(), P.API.calendario()]);
     // EMAE del archivo del INDEC (en %)
     const es = (em && em.serie) || [], col = k => es.filter(x => Number.isFinite(x[k])).map(x => ({ fecha: x.fecha, valor: x[k] }));
@@ -266,6 +286,35 @@
         options: P.ejes(v => num(v, 0), { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12 } }, tooltip: { callbacks: { label: c => (c.parsed.y == null ? null : c.dataset.label + ': ' + num(c.parsed.y)) } } } }) });
       P.seg('s-icc', v => { ch.data.datasets = armar(v); ch.update(); });
     } else $('m-icc').innerHTML = '<p style="color:var(--text-subtle);font-size:0.85rem">No se pudo cargar la confianza del consumidor. Probá de nuevo en un rato.</p>';
+
+    // ---- Índice Líder y Confianza en el Gobierno (UTDT), que llegan con los datos de otros organismos
+    const O = ((await pOtras) || {}).series || {}, sinDatos = (id, t) => { $(id).innerHTML = '<p style="color:var(--text-subtle);font-size:0.85rem">No se pudo cargar ' + t + '. Probá de nuevo en un rato.</p>'; };
+    const hace12 = p => (+p.slice(0, 4) - 1) + p.slice(4);
+    const LI = (O.lider || []).filter(([p]) => p >= '2016-01'), DI = Object.fromEntries(O.liderDifusion || []);
+    if (LI.length > 24) {
+      const [up, uv] = LI.at(-1), [, av] = LI.at(-2), a = LI.find(([p]) => p === hace12(up));
+      $('m-lider').innerHTML = '<div><span>Índice Líder · contra el mes anterior</span><b>' + P.signo((uv / av - 1) * 100, 2) + '%</b><small>' + P.mesAnio(up) + (a ? ' · contra un año atrás: ' + P.signo((uv / a[1] - 1) * 100) + '%' : '') + '</small></div>' +
+        (DI[up] != null ? '<div><span>Componentes en alza</span><b>' + num(DI[up], 0) + '%</b><small>' + P.mesAnio(up) + '</small></div>' : '');
+      new Chart($('g-lider'), { data: { labels: LI.map(([p]) => P.mesAnio(p)), datasets: [
+          { type: 'line', label: 'Índice Líder', data: LI.map(([, v]) => v), borderColor: '#60a5fa', borderWidth: 2.5, pointRadius: 0, tension: 0.25, yAxisID: 'y', order: 1 },
+          { type: 'bar', label: 'Componentes en alza (%)', data: LI.map(([p]) => DI[p] ?? null), backgroundColor: LI.map(([p]) => (DI[p] >= 50 ? 'rgba(74,222,154,0.35)' : 'rgba(245,158,11,0.35)')), yAxisID: 'y1', order: 2 } ] },
+        options: P.ejes(v => num(v, 0), { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12 } }, tooltip: { callbacks: { label: c => c.parsed.y == null ? null : c.dataset.label + ': ' + num(c.parsed.y, c.datasetIndex ? 0 : 1) } } },
+          scales: { x: { ticks: { color: '#9aa5b8', maxRotation: 0, maxTicksLimit: 8 }, grid: { display: false } },
+                    y: { position: 'left', ticks: { color: '#9aa5b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y1: { position: 'right', min: 0, max: 100, ticks: { color: '#9aa5b8', callback: v => v + '%' }, grid: { display: false } } } }) });
+    } else sinDatos('m-lider', 'el Índice Líder');
+    const IG = O.icg || [];
+    if (IG.length > 24) {
+      const [up, uv] = IG.at(-1), [ap, av] = IG.at(-2), a = IG.find(([p]) => p === hace12(up));
+      $('m-icg').innerHTML = '<div><span>Confianza en el gobierno</span><b>' + num(uv, 2) + '</b><small>' + P.mesAnio(up) + ' · ' + P.signo(uv - av, 2) + ' contra ' + P.mesAnio(ap) + (a ? ' · un año antes: ' + num(a[1], 2) : '') + '</small></div>' +
+        '<div><span>Promedio desde 2001</span><b>' + num(IG.reduce((s, [, v]) => s + v, 0) / IG.length, 2) + '</b><small>Escala de 0 a 5</small></div>';
+      const movil = IG.map((_, i) => (i < 11 ? null : IG.slice(i - 11, i + 1).reduce((s, [, v]) => s + v, 0) / 12));
+      new Chart($('g-icg'), { type: 'line', data: { labels: IG.map(([p]) => P.mesAnio(p)), datasets: [
+          { label: 'Cada mes', data: IG.map(([, v]) => v), borderColor: 'rgba(167,139,250,0.5)', borderWidth: 1, pointRadius: 0, tension: 0.2 },
+          { label: 'Promedio de 12 meses', data: movil, borderColor: '#a78bfa', borderWidth: 3, pointRadius: 0, tension: 0.3, spanGaps: true } ] },
+        options: P.ejes(v => num(v, 1), { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12 } }, tooltip: { callbacks: { label: c => (c.parsed.y == null ? null : c.dataset.label + ': ' + num(c.parsed.y, 2)) } } },
+          scales: { x: { ticks: { color: '#9aa5b8', maxRotation: 0, maxTicksLimit: 8 }, grid: { display: false } }, y: { min: 0, max: 5, ticks: { color: '#9aa5b8' }, grid: { color: 'rgba(255,255,255,0.05)' } } } }) });
+    } else sinDatos('m-icg', 'la confianza en el gobierno');
   })();
   </script>
 </body>

@@ -15,6 +15,8 @@ const primero = (s, re) => texto((s.match(re) || [])[1]);
 // Siglas que la gente busca y no siempre están escritas en la página (página o página#sección)
 const CLAVES = {
   'panel-precios': 'IPC', 'panel-actividad': 'EMAE PBI', 'panel-actividad#g-emae-t': 'EMAE', 'panel-actividad#g-icc-t': 'ICC',
+  'panel-actividad#g-lider-t': 'IL UTDT Di Tella indicador adelantado', 'panel-actividad#g-icg-t': 'ICG UTDT Di Tella',
+  'panel-sectores': 'patentamientos motos escrituras inmuebles CAMMESA demanda eléctrica',
   'panel-usa-precios': 'CPI PCE IPC', 'panel-usa-precios#g-meta-t': 'CPI PCE', 'panel-usa-actividad': 'GDP PBI',
   'panel-usa-empleo': 'nonfarm payrolls NFP', 'panel-expectativas': 'REM', 'panel-tasas': 'TAMAR BADLAR plazo fijo',
   'panel-pobreza': 'CBT CBA EPH', 'panel-usa-tasas': 'Treasury bonos del Tesoro',

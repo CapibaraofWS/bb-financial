@@ -17,13 +17,13 @@
   <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png" />
   <link rel="apple-touch-icon" href="/assets/favicon-180.png" />
   <title>Sector por sector: industria, construcción, consumo, energía, agro y crédito en la Argentina — BB Finanzas</title>
-  <meta name="description" content="Veinticuatro indicadores de la economía argentina que salen antes que el PBI: industria, construcción, supermercados, autos, energía, liquidación del agro, recaudación y crédito. Cada uno contra un año atrás, con qué mide y con qué mirarlo. Se actualiza solo." />
+  <meta name="description" content="Veintiocho indicadores de la economía argentina que salen antes que el PBI: industria, construcción, supermercados, autos, energía, liquidación del agro, recaudación y crédito. Cada uno contra un año atrás, con qué mide y con qué mirarlo. Se actualiza solo." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://www.bbfinanzas.com.ar/pages/panel-sectores" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="BB Finanzas" />
   <meta property="og:title" content="Sector por sector: cómo viene cada parte de la economía argentina" />
-  <meta property="og:description" content="Industria, construcción, consumo, energía, agro, recaudación y crédito: 24 indicadores contra un año atrás, con su explicación." />
+  <meta property="og:description" content="Industria, construcción, consumo, energía, agro, recaudación y crédito: 28 indicadores contra un año atrás, con su explicación." />
   <meta property="og:url" content="https://www.bbfinanzas.com.ar/pages/panel-sectores" />
   <meta property="og:image" content="https://www.bbfinanzas.com.ar/img/banner-bb-finanzas-web.jpg?v=2" />
   <meta property="og:locale" content="es_AR" />
@@ -78,7 +78,7 @@
       <a class="pa-volver" href="panel-argentina" data-volver><span class="t">Panel Argentina</span><i aria-hidden="true">←</i></a>
       <p class="pa-eyebrow" data-bandera>Panel Argentina · Sectores</p>
       <h1>Sector por sector</h1>
-      <p class="sub">Veinticuatro indicadores de industria, construcción, consumo, energía, agro, recaudación y crédito que salen antes que el PBI. Cada uno contra un año atrás, con lo que mide y con qué conviene mirarlo.</p>
+      <p class="sub">Veintiocho indicadores de industria, construcción, consumo, energía, agro, recaudación y crédito que salen antes que el PBI. Cada uno contra un año atrás, con lo que mide y con qué conviene mirarlo.</p>
     </section>
 
     <div class="container" style="padding-bottom:4rem">
@@ -97,7 +97,7 @@
           <p class="ayuda"><strong>Qué ves:</strong> cada fila es un indicador y cada casillero, un mes comparado con el mismo mes del año anterior. <span class="pa-ley-az">Azul</span>, creció; <span class="pa-ley-na">naranja</span>, cayó; cuanto más intenso, más fuerte el cambio. Los casilleros vacíos son meses que todavía no se publicaron. Tocá un nombre para ver su ficha.</p>
         </div></div>
         <div class="pa-tabla-wrap"><table class="pa-termo" id="termo" aria-describedby="g-termo-t"><tbody><tr><td style="color:var(--text-subtle);padding:1rem 0">Cargando…</td></tr></tbody></table></div>
-        <p class="fuente">Fuentes: INDEC, Ministerio de Economía (con datos de ADEFA, la Cámara Argentina del Acero, la Asociación de Fabricantes de Cemento Portland, CIARA-CEC, la Secretaría de Agricultura y ARCA), BCRA y Universidad Torcuato Di Tella, vía datos.gob.ar. Los montos en pesos, descontada la inflación (IPC del INDEC).</p>
+        <p class="fuente">Fuentes: INDEC, Ministerio de Economía (con datos de ADEFA, la Cámara Argentina del Acero, la Asociación de Fabricantes de Cemento Portland, CIARA-CEC, la Secretaría de Agricultura y ARCA), BCRA y Universidad Torcuato Di Tella, vía datos.gob.ar; Registro de la Propiedad Automotor, CAMMESA y Colegio de Escribanos de la Ciudad de Buenos Aires, de sus propios archivos. Los montos en pesos, descontada la inflación (IPC del INDEC).</p>
       </section>
 
       <section class="pa-graf" aria-labelledby="g-dif-t">
@@ -106,7 +106,7 @@
           <p class="ayuda"><strong>Qué ves:</strong> el área es el porcentaje de los indicadores que crecen contra un año atrás (tomando cada trimestre móvil, para quitar ruido). Por encima de la línea punteada de 50%, crecen más de los que caen. La línea dorada es el EMAE contra un año atrás: cuando la mayoría de los sectores gira, la actividad total suele seguirla.</p>
         </div><button type="button" class="pa-bajar" data-exportar="g-dif" data-titulo="Índice de difusión sectorial" data-fuente="BB Finanzas con datos de INDEC, Ministerio de Economía, BCRA y UTDT">⬇ Imagen</button></div>
         <div class="lienzo"><canvas id="g-dif" aria-label="Porcentaje de indicadores que crecen contra un año atrás y EMAE interanual"></canvas></div>
-        <p class="fuente">Cálculo propio sobre los 24 indicadores de esta página. Solo se muestran los meses con al menos tres cuartas partes de los indicadores publicados.</p>
+        <p class="fuente">Cálculo propio sobre los 28 indicadores de esta página. Solo se muestran los meses con al menos tres cuartas partes de los indicadores publicados.</p>
       </section>
 
       <section class="pa-graf" aria-labelledby="g-rank-t">
@@ -162,7 +162,7 @@
   (async function () {
     const P = BBPanel, $ = id => document.getElementById(id), num = P.num, esc = P.esc;
     // Los textos son propios. g: grupo · u: unidad · nivel: se compara en puntos, no en %
-    const G = ['Industria', 'Construcción', 'Consumo', 'Energía y transporte', 'Agro', 'Recaudación', 'Crédito'];
+    const G = ['Industria', 'Construcción e inmuebles', 'Consumo', 'Energía y transporte', 'Agro', 'Recaudación', 'Crédito'];
     const IND = [
       { k: 'ipi', g: 0, n: 'Producción industrial (IPI)', f: 'INDEC', u: 'índice 2004 = 100',
         que: 'Cuánto producen las fábricas: alimentos, autos, acero, químicos, textiles, maquinaria. Es un índice de cantidades, así que la inflación no lo mueve.',
@@ -188,6 +188,10 @@
         que: 'Las toneladas de cemento que las fábricas venden en el país.',
         como: 'Sale a los pocos días de terminado el mes, cinco semanas antes que el ISAC: es la primera señal de la construcción.',
         con: [['isac', 'el dato completo de la construcción'], ['acero', 'el otro gran insumo de la obra']] },
+      { k: 'escrituras', g: 1, n: 'Escrituras de compraventa en la Ciudad', f: 'Colegio de Escribanos de la Ciudad de Buenos Aires', u: 'escrituras',
+        que: 'Las escrituras de compraventa de inmuebles que se firman en la Ciudad de Buenos Aires: casas, departamentos, locales y cocheras.',
+        como: 'Es el termómetro del mercado inmobiliario. Sube cuando hay crédito hipotecario y cuando los precios se ven estables; diciembre suele ser el mes más alto y enero, el más bajo.',
+        con: [['prestHipotecarios', 'el crédito con el que se compra'], ['isac', 'la construcción']] },
       { k: 'super', g: 2, n: 'Supermercados', f: 'INDEC', u: 'índice a precios constantes',
         que: 'Las ventas de las grandes cadenas de supermercados, a precios constantes (sin el efecto de la inflación).',
         como: 'Es el consumo masivo: alimentos, bebidas, limpieza. Se mueve con el salario real y con la competencia de mayoristas y comercios de cercanía.',
@@ -204,6 +208,14 @@
         que: 'Los autos y utilitarios, nacionales e importados, que las automotrices venden a sus concesionarios en el país.',
         como: 'Es una compra grande que depende del crédito, del precio del dólar y de las expectativas. Se conoce a los pocos días de terminado el mes.',
         con: [['vehiculos', 'cuánto se fabrica'], ['prestConsumo', 'el crédito prendario y personal']] },
+      { k: 'patAutos', g: 2, n: 'Patentamientos de autos', f: 'Registro de la Propiedad Automotor', u: 'vehículos',
+        que: 'Los vehículos nuevos (autos, utilitarios y camiones) que se inscriben por primera vez en el registro automotor.',
+        como: 'Mide la compra del cliente final, mientras que la venta de ADEFA mide lo que las fábricas entregan a las concesionarias. Enero es el mes más alto porque muchos esperan al año nuevo para patentar.',
+        con: [['autos', 'lo que las automotrices entregan a las concesionarias'], ['prestConsumo', 'el crédito prendario y personal']] },
+      { k: 'patMotos', g: 2, n: 'Patentamientos de motos', f: 'Registro de la Propiedad Automotor', u: 'motos',
+        que: 'Las motos nuevas que se inscriben por primera vez en el registro automotor.',
+        como: 'Es una compra más chica que un auto y muy usada para trabajar (repartos, traslados): suele reaccionar rápido al salario y a la financiación en cuotas.',
+        con: [['patAutos', 'los autos'], ['prestConsumo', 'las cuotas y el crédito']] },
       { k: 'confianza', g: 2, n: 'Confianza del consumidor', f: 'Universidad Torcuato Di Tella', u: 'índice de 0 a 100', nivel: true,
         que: 'Una encuesta que pregunta a las familias cómo ven su situación y la del país, y si es buen momento para comprar bienes durables o una casa.',
         como: 'Va de 0 a 100: por encima de 50 predominan las respuestas optimistas. Se compara en puntos y suele moverse antes que las ventas.',
@@ -212,6 +224,10 @@
         que: 'La electricidad que se genera para hogares, comercios e industrias.',
         como: 'La industria usa cerca de un tercio. También depende del clima: un verano muy caluroso o un invierno frío la suben sin que cambie la actividad.',
         con: [['ipi', 'la industria, gran consumidora'], ['servicios', 'el resto de los servicios públicos']] },
+      { k: 'demanda', g: 3, n: 'Demanda de electricidad', f: 'CAMMESA', u: 'GWh',
+        que: 'La electricidad que compran en el mercado mayorista las distribuidoras (para hogares y comercios) y las grandes industrias.',
+        como: 'Se conoce a los pocos días de terminado el mes, antes que el dato del INDEC. El clima pesa mucho: un mes muy caluroso o muy frío la sube sin que cambie la actividad.',
+        con: [['electricidad', 'el dato del INDEC, que llega más tarde'], ['ipi', 'la industria, gran consumidora']] },
       { k: 'gas', g: 3, n: 'Producción de gas natural', f: 'Ministerio de Economía', u: 'millones de m³',
         que: 'El gas que se extrae de los yacimientos del país, con Vaca Muerta como principal fuente.',
         como: 'Más producción local reduce las importaciones de energía en invierno y ahorra dólares. Tiene estacionalidad: se produce más en los meses fríos.',
@@ -262,9 +278,11 @@
         con: [['isac', 'la construcción'], ['cemento', 'el primer dato de la obra']] },
     ];
     const POR = Object.fromEntries(IND.map(i => [i.k, i]));
-    const d = await P.API.sectores(), em = await P.API.emae();
+    // Los datos de otros organismos (patentamientos, CAMMESA, escribanos) llegan aparte y se suman a la misma tabla
+    const [d0, o, em] = await Promise.all([P.API.sectores(), P.json('/api/indec?otrasfuentes=1'), P.API.emae()]);
+    const d = d0 || (o && o.series ? { series: {} } : null);
     if (!d || !d.series) { $('termo').innerHTML = '<tbody><tr><td style="color:var(--text-subtle);padding:1rem 0">No se pudieron cargar los datos. Probá de nuevo en un rato.</td></tr></tbody>'; return; }
-    const S = d.series, mesIpc = P.mesLargo(d.ipcHasta);
+    const OS = (o && o.series) || {}, S = Object.assign({}, d.series, { patAutos: OS.patAutos, patMotos: OS.patMotos, demanda: OS.demanda, escrituras: OS.escrituras }), mesIpc = d.ipcHasta ? P.mesLargo(d.ipcHasta) : '';
     IND.forEach(i => { i.s = (S[i.k] || []).map(([p, v]) => ({ p, v })); i.m = Object.fromEntries(i.s.map(x => [x.p, x.v])); });
     const ACT = IND.filter(i => i.s.length > 26);
     const atras = (p, n) => { const [y, m] = p.split('-').map(Number), t = y * 12 + m - 1 - n; return Math.floor(t / 12) + '-' + String(t % 12 + 1).padStart(2, '0'); };

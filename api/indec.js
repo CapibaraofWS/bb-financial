@@ -747,12 +747,23 @@ async function sectores(req, res) {
     delete s.autosA; delete s.autosU; delete s.ipcPortal;
     const r4 = v => Number(v.toPrecision(5));
     const series = Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.map(([p, x]) => [p, r4(x)])]));
-    if (Object.values(series).filter(v => v.length > 24).length < 15) throw new Error('pocas series');
+    // Si el portal no contesta, lo que falta sale de la última copia buena (los montos en pesos, llevados al último IPC);
+    // si no hay copia, van solo los datos que salen de los archivos del INDEC, y se vuelve a probar en 10 minutos
+    const llenas = () => Object.values(series).filter(v => v.length > 24).length, completo = llenas() >= 15;
+    if (!completo) {
+      let c = null; try { c = JSON.parse(await redis(['GET', 'indec:copia:sectores']) || 'null'); } catch {}
+      const f = c && c.ipcHasta && ipc[c.ipcHasta] && ipc[ipcHasta] ? ipc[ipcHasta] / ipc[c.ipcHasta] : null;
+      for (const [k, v] of Object.entries((c && c.series) || {})) {
+        if ((series[k] || []).length > 24 || !Array.isArray(v)) continue;
+        if (!EN_PESOS.includes(k)) series[k] = v; else if (f) series[k] = v.map(([p, x]) => [p, r4(x * f)]);
+      }
+      if (llenas() < 5) throw new Error('pocas series');
+    }
     // Los identificadores van para el enlace de descarga de cada serie
     const { autosA, autosU, ipcPortal, ...idsSerie } = SECTORES;
     idsSerie.autos = autosA + ',' + autosU;
-    res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=604800');
-    return res.status(200).json({ actualizado: new Date().toISOString(), ipcHasta, ids: idsSerie, series });
+    res.setHeader('Cache-Control', completo ? 's-maxage=21600, stale-while-revalidate=604800' : 's-maxage=600, stale-while-revalidate=86400');
+    return res.status(200).json({ actualizado: new Date().toISOString(), ipcHasta, ids: idsSerie, series, ...(completo ? {} : { parcial: true }) });
   } catch {
     return res.status(502).json({ error: 'No se pudieron leer los indicadores sectoriales' });
   }
@@ -1109,12 +1120,16 @@ const PROV_COD = { 'CAPITAL FEDERAL': '02', 'CIUDAD AUTONOMA DE BUENOS AIRES': '
   'SANTIAGO DEL ESTERO': '86', TUCUMAN: '90', 'TIERRA DEL FUEGO': '94' };
 const codProv = s => PROV_COD[String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/,.*$/, '').replace(/\s+/g, ' ').trim()];
 // Patentamientos del Registro del Automotor: últimos 12 meses contra los 12 anteriores. La dirección del CSV incluye el mes: sale de su catálogo.
-async function patentes(dataset, tipo) {
+// Archivo de inscripciones iniciales (patentamientos) del Registro de la Propiedad Automotor, en datos.jus.gob.ar
+async function csvPatentes(dataset) {
   const j = await fetch('https://datos.jus.gob.ar/api/3/action/package_show?id=' + dataset, { signal: AbortSignal.timeout(10000), headers: UA }).then(r => r.json());
   const url = (j.result?.resources || []).map(r => r.url).find(u => /inscripciones-iniciales/.test(u || ''));
   if (!url || !url.startsWith('https://datos.jus.gob.ar/')) throw new Error('sin archivo');
-  const t = await fetch(url, { signal: AbortSignal.timeout(15000), headers: UA }).then(r => r.text());
-  const F = t.split(/\r?\n/).slice(1).map(l => l.replace(/"/g, '').split(',')).filter(c => c.length >= 7 && c[0] === tipo).map(c => ({ p: c[1] + '-' + c[2].padStart(2, '0'), n: +c[5], cod: c[6] }));
+  return fetch(url, { signal: AbortSignal.timeout(15000), headers: UA }).then(r => { if (!r.ok) throw new Error('archivo'); return r.text(); });
+}
+async function patentes(dataset, tipo) {
+  const t = await csvPatentes(dataset);
+  const F =t.split(/\r?\n/).slice(1).map(l => l.replace(/"/g, '').split(',')).filter(c => c.length >= 7 && c[0] === tipo).map(c => ({ p: c[1] + '-' + c[2].padStart(2, '0'), n: +c[5], cod: c[6] }));
   const meses = [...new Set(F.map(x => x.p))].sort(), u = meses.at(-1), a12 = meses.slice(-12), p12 = meses.slice(-24, -12);
   if (meses.length < 36 || new Set(F.filter(x => x.p === u).map(x => x.cod)).size < 24) throw new Error('formato');
   const out = {};
@@ -1175,6 +1190,112 @@ async function provincias(req, res) {
   return res.status(200).json(out);
 }
 
+// ?otrasfuentes=1: datos de otros organismos, leídos de sus propios archivos (no pasan por el portal de datos abiertos):
+// patentamientos de autos y de motos (Registro de la Propiedad Automotor), demanda de electricidad (CAMMESA), escrituras
+// de compraventa en la Ciudad (Colegio de Escribanos) y, de la Universidad Torcuato Di Tella, el Índice Líder y el
+// Índice de Confianza en el Gobierno. Si una fuente falla, esa serie sale de la última copia buena.
+const ordenar = o => Object.entries(o).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+const esFechaExcel = v => typeof v === 'number' && v > 30000 && v < 80000;
+async function patentesPais(dataset, tipo) {
+  const tot = {};
+  for (const l of (await csvPatentes(dataset)).split(/\r?\n/).slice(1)) {
+    const c = l.replace(/"/g, '').split(',');
+    if (c.length < 7 || c[0] !== tipo || !/^\d{4}$/.test(c[1]) || !/^\d{1,2}$/.test(c[2]) || !Number.isFinite(Number(c[5]))) continue;
+    const p = c[1] + '-' + c[2].padStart(2, '0'); tot[p] = (tot[p] || 0) + Number(c[5]);
+  }
+  const out = ordenar(tot);
+  if (out.length < 120 || out.at(-1)[1] < 1000) throw new Error('formato');
+  return out;
+}
+// Demanda de los distribuidores y de los grandes usuarios (sin exportación, bombeo ni consumos propios), en GWh
+async function demandaCammesa() {
+  const x = await fetch('https://microfe.cammesa.com/static-content/CammesaWeb/download-manager-files/Sintesis%20Mensual/Estadisticas/Balance%20Mensual.xlsx', { signal: AbortSignal.timeout(15000), headers: UA });
+  if (!x.ok) throw new Error('archivo');
+  const f = ((leerXlsx(Buffer.from(await x.arrayBuffer())).find(h => /balance/i.test(h.nombre)) || {}).filas || []).filter(Boolean), txt = v => String(v ?? '').trim();
+  const cab = f.find(r => txt(r[0]) === 'BALANCE' && txt(r[1]) === 'TIPO'), dis = f.find(r => txt(r[1]) === 'Distribuidor'), gu = f.find(r => txt(r[1]) === 'Gran Usuario');
+  if (!cab || !dis || !gu || !f.some(r => /GWh/i.test(txt(r[0])))) throw new Error('formato');
+  const out = [];
+  cab.forEach((v, i) => { if (i > 1 && esFechaExcel(v) && Number.isFinite(dis[i]) && Number.isFinite(gu[i])) out.push([fechaExcel(v).slice(0, 7), Math.round(dis[i] + gu[i])]); });
+  if (out.length < 24) throw new Error('formato');
+  return out;
+}
+// Escrituras: cada mes el Colegio publica una nota con una planilla de los últimos 13 meses ("Octubre-2026-12-meses.xls");
+// se toma el nombre de la nota más nueva y se suman las del mismo mes de uno y dos años antes
+const ESCRIBANOS = 'https://www.colegio-escribanos.org.ar';
+async function escriturasCaba() {
+  const pag = await fetch(ESCRIBANOS + '/category/estadisticas-de-escrituras/', { signal: AbortSignal.timeout(15000), headers: UA }).then(r => (r.ok ? r.text() : ''));
+  const nota = (pag.match(/https:\/\/www\.colegio-escribanos\.org\.ar\/\d{4}\/\d{2}\/\d{2}\/cantidad-de-escrituras-de-compraventa[\w-]*\//) || [])[0];
+  if (!nota) throw new Error('sin nota');
+  const html = await fetch(nota, { signal: AbortSignal.timeout(15000), headers: UA }).then(r => (r.ok ? r.text() : ''));
+  const m = html.match(/https:\/\/www\.colegio-escribanos\.org\.ar\/noticias\/([A-Za-zé]+)-(\d{4})-12-meses\.xls/);
+  if (!m) throw new Error('sin archivo');
+  const rs = await Promise.allSettled([0, 1, 2].map(n => fetch(ESCRIBANOS + '/noticias/' + m[1] + '-' + (Number(m[2]) - n) + '-12-meses.xls', { signal: AbortSignal.timeout(15000), headers: UA })
+    .then(r => { if (!r.ok) throw new Error('archivo'); return r.arrayBuffer(); })));
+  const out = {};
+  rs.forEach((r, n) => {
+    if (r.status !== 'fulfilled') return;
+    const F = leerXls(Buffer.from(r.value)).flatMap(h => h.filas).filter(Boolean);
+    if (!F.some(f => /Cantidad de Actos/i.test(String(f[1] ?? '')))) { if (!n) throw new Error('formato'); return; }
+    // La planilla más nueva manda (puede corregir meses anteriores)
+    for (const f of F) if (esFechaExcel(f[0]) && Number.isFinite(f[1]) && f[1] > 0) { const p = fechaExcel(f[0]).slice(0, 7); if (out[p] == null) out[p] = f[1]; }
+  });
+  const s = ordenar(out);
+  if (rs[0].status !== 'fulfilled' || s.length < 13) throw new Error('formato');
+  return s;
+}
+// Planilla de la UTDT: la página del menú lleva a la publicación más nueva, que enlaza el archivo (el nombre cambia cada mes)
+async function planillaUtdt(menu) {
+  const pag = await fetch('https://www.utdt.edu/listado_contenidos.php?id_item_menu=' + menu, { signal: AbortSignal.timeout(10000), headers: UA }).then(r => (r.ok ? r.text() : ''));
+  const ruta = (pag.match(/(?:https:\/\/www\.utdt\.edu)?\/?download\.php\?fname=_\d+\.xls\b/) || [])[0];
+  if (!ruta) throw new Error('sin archivo');
+  const url = new URL(ruta, 'https://www.utdt.edu/');
+  if (url.hostname !== 'www.utdt.edu') throw new Error('archivo');
+  const x = await fetch(url, { signal: AbortSignal.timeout(15000), headers: UA });
+  if (!x.ok) throw new Error('archivo');
+  return leerXls(Buffer.from(await x.arrayBuffer()));
+}
+// Índice Líder (base 1993 = 100, desestacionalizado) y su índice de difusión (qué parte de sus 10 componentes sube), en %
+async function liderUtdt() {
+  const f = ((await planillaUtdt(16461))[0] || {}).filas || [];
+  if (!f.some(r => r && /L[ií]der/.test(String(r[1] ?? '')))) throw new Error('formato');
+  const lider = [], difusion = [];
+  for (const r of f) {
+    if (!r || !esFechaExcel(r[0]) || !Number.isFinite(r[1])) continue;
+    const p = fechaExcel(r[0]).slice(0, 7);
+    lider.push([p, Math.round(r[1] * 100) / 100]);
+    if (Number.isFinite(r[2]) && r[2] >= 0 && r[2] <= 1) difusion.push([p, Math.round(r[2] * 1000) / 10]);
+  }
+  if (lider.length < 120) throw new Error('formato');
+  return { lider, liderDifusion: difusion };
+}
+// Índice de Confianza en el Gobierno (escala de 0 a 5): una hoja hasta 2022 y otra desde 2023, con los meses en columnas.
+// Algunos meses vienen como fecha de Excel y otros como texto ("jul-26")
+const mesTexto = v => { const m = String(v ?? '').trim().toLowerCase().match(/^([a-z]{3})[a-z]*[-.\s]+(\d{2})$/), i = m ? MES_CORTO.indexOf(m[1] === 'set' ? 'sep' : m[1]) : -1;
+  return i < 0 ? null : '20' + m[2] + '-' + String(i + 1).padStart(2, '0'); };
+async function icgUtdt() {
+  const out = {};
+  for (const h of await planillaUtdt(28756)) {
+    const F = h.filas.filter(Boolean), fechas = F.find(r => r.filter(esFechaExcel).length > 6), icg = F.find(r => r.slice(0, 3).some(v => String(v ?? '').trim() === 'ICG'));
+    if (fechas && icg) fechas.forEach((v, i) => { const p = esFechaExcel(v) ? fechaExcel(v).slice(0, 7) : mesTexto(v); if (p && Number.isFinite(icg[i])) out[p] = Math.round(icg[i] * 100) / 100; });
+  }
+  const s = ordenar(out);
+  if (s.length < 120 || s.some(([, v]) => v < 0 || v > 5)) throw new Error('formato');
+  return s;
+}
+async function otrasFuentes(req, res) {
+  const fuentes = { patAutos: () => patentesPais('estadistica-de-tramites-de-automotores', 'Automotores'), patMotos: () => patentesPais('estadistica-de-tramites-de-motovehiculos', 'Motovehículos'),
+    demanda: demandaCammesa, escrituras: escriturasCaba, lider: liderUtdt, icg: icgUtdt };
+  const claves = Object.keys(fuentes);
+  const [rs, copia] = await Promise.all([Promise.allSettled(claves.map(k => fuentes[k]())), redis(['GET', 'indec:copia:otrasfuentes']).then(v => JSON.parse(v || 'null')).catch(() => null)]);
+  const series = {}, mal = [];
+  rs.forEach((r, i) => { if (r.status === 'fulfilled') Object.assign(series, claves[i] === 'lider' ? r.value : { [claves[i]]: r.value }); else mal.push(claves[i] + ': ' + r.reason?.message); });
+  for (const [k, v] of Object.entries((copia && copia.series) || {})) if (!series[k] && Array.isArray(v)) series[k] = v;
+  if (mal.length) console.error('Otras fuentes: ' + mal.join(' | '));
+  if (!Object.keys(series).length) return res.status(502).json({ error: 'No se pudieron leer los datos' });
+  res.setHeader('Cache-Control', mal.length ? 's-maxage=600, stale-while-revalidate=86400' : 's-maxage=21600, stale-while-revalidate=604800');
+  return res.status(200).json({ actualizado: new Date().toISOString(), series });
+}
+
 // Respaldo de cada modo: la última respuesta buena queda en Redis. Si la fuente falla, o tarda más de ESPERA
 // (datos.gob.ar a veces no responde y hace esperar los 15 s del límite; pasa sobre todo justo después de publicar,
 // cuando la caché de Vercel arranca vacía), se manda esa copia y la consulta a la fuente sigue por detrás
@@ -1227,6 +1348,7 @@ export default async function handler(req, res) {
   if (req.query.icc) return modoConCopia('icc', icc, req, res);
   if (req.query.otrosprecios) return modoConCopia('otrosprecios', otrosPrecios, req, res);
   if (req.query.externo) return modoConCopia('externo', externo, req, res);
+  if (req.query.otrasfuentes) return modoConCopia('otrasfuentes', otrasFuentes, req, res);
   const series = req.query.series;
 
   if (!series || !/^[A-Za-z0-9._,-]{1,300}$/.test(series)) {
