@@ -46,7 +46,7 @@ for (const n of fs.readdirSync(path.join(RAIZ, 'pages')).filter(x => /^panel-.*\
 
 const json = JSON.stringify(items, null, 0).replace(/\},\{/g, '},\n{') + '\n';
 if (process.argv.includes('--comprobar')) {
-  const actual = fs.existsSync(SALIDA) ? fs.readFileSync(SALIDA, 'utf8') : '';
+  const actual = fs.existsSync(SALIDA) ? fs.readFileSync(SALIDA, 'utf8').replace(/\r\n/g, '\n') : '';   // git en Windows puede dejarlo con CRLF
   if (actual !== json) { console.log('data/buscador-paneles.json está desactualizado: correr node scripts/buscador-paneles.mjs'); process.exit(1); }
   console.log(`Índice del buscador al día (${items.length} registros).`);
 } else {
