@@ -167,6 +167,10 @@ if (csp && /script-src[^;]*\*(?![.\w])/.test(csp.value)) error('Seguridad', 'ver
 const vb = spawnSync(process.execPath, [path.join(RAIZ, 'scripts/verificar-bonos.mjs')], { cwd: RAIZ, encoding: 'utf8' });
 if (vb.status !== 0) error('Bonos', 'scripts/verificar-bonos.mjs', ((vb.stdout || '') + (vb.stderr || '')).trim().split('\n').filter(l => /Fallan|FALLA|Error/.test(l)).join(' · ') || 'no terminó bien');
 
+// ---- 11. Índice del buscador de los paneles (data/buscador-paneles.json) al día con las páginas
+const bp = spawnSync(process.execPath, [path.join(RAIZ, 'scripts/buscador-paneles.mjs'), '--comprobar'], { cwd: RAIZ, encoding: 'utf8' });
+if (bp.status !== 0) error('Buscador', 'data/buscador-paneles.json', ((bp.stdout || '') + (bp.stderr || '')).trim() || 'no terminó bien');
+
 // ---- Resumen
 const resumen = {
   paginas: htmls.length, scripts: scriptsRevisados, jsonLd: ldRevisados, archivosJs: js.length, sitemap: locs.length,
