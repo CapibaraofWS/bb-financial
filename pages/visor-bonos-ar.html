@@ -221,7 +221,7 @@
 
         <div class="chart-wrap">
           <h3>Cuánto pide el mercado de más</h3>
-          <p class="ch-sub">Diferencia de TIR entre la ley argentina y la de Nueva York, y entre cada Global y el Tesoro de EE.UU. con la misma duration.</p>
+          <p class="ch-sub">Diferencia de TIR entre la ley argentina y la de Nueva York, y entre cada bono y el Tesoro de EE.UU. con la misma duration.</p>
           <div id="spreads-block"><p class="loading-cell">Calculando…</p></div>
         </div>
 
@@ -472,12 +472,22 @@
         if (ley != null) leyes.push(ley); if (ust != null) usts.push(ust);
         return `<tr><td class="lt-sym">${anio}</td><td>${ley != null ? `<span><span style="white-space:nowrap">${al} − ${gd}:</span> <strong style="color:var(--text);white-space:nowrap">${pb(ley)}</strong></span>` : '—'}</td><td>${ust != null ? `<span><span style="white-space:nowrap">${gd}:</span> <strong style="color:var(--text);white-space:nowrap">${pb(ust)}</strong></span>` : '—'}</td></tr>`;
       }).join('');
+      // Los que devuelven todo al vencimiento (ley argentina, sin gemelo de ley NY): solo contra el Tesoro
+      const usCortos = [], conUst = [], negativos = [];
+      const filasCortos = ['AO27', 'AO28', 'AO29', 'AN29'].map(sym => {
+        const B = porSym[sym];
+        const ust = curva && ok(B) && isFinite(B.mod) ? B.ytm - curva.tasaA(B.mod) : null;
+        if (ust == null) return '';
+        usCortos.push(ust); conUst.push(sym); if (ust < 0) negativos.push(sym);
+        return `<tr><td class="lt-sym">${B.maturity.slice(0, 4)}</td><td>—</td><td><span><span style="white-space:nowrap">${sym}:</span> <strong style="color:var(--text);white-space:nowrap">${pb(ust)}</strong></span></td></tr>`;
+      }).join('');
+      const lista = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L.at(-1) : L[0];
       const sinMas = v => pb(v).replace('+', ''), num = v => sinMas(v).replace(' pb', '');
       const rango = L => L.length ? (Math.min(...L) === Math.max(...L) ? sinMas(L[0]) : `entre ${num(Math.min(...L))} y ${sinMas(Math.max(...L))}`) : null;
-      const rLey = rango(leyes), rUst = rango(usts);
-      el.innerHTML = `<div style="overflow-x:auto"><table class="ladder-table"><thead><tr><th style="text-align:left">Vencimiento</th><th style="text-align:left">Ley argentina contra Nueva York${window.BBGlosario ? BBGlosario.boton('spreadLey') : ''}</th><th style="text-align:left">Global contra el Tesoro de EE.UU.${window.BBGlosario ? BBGlosario.boton('spreadUST') : ''}</th></tr></thead><tbody>${filas}</tbody></table></div>
-        <p class="fb-nota">${rLey ? `<strong>Ley:</strong> el mercado pide ${rLey} más por la ley argentina, según el vencimiento. ` : ''}${rUst ? `<strong>Contra el Tesoro de EE.UU.:</strong> el riesgo país de cada Global está ${rUst.startsWith('entre') ? rUst : 'en ' + rUst}.` : 'No se pudieron traer los rendimientos del Tesoro de EE.UU.; el spread contra el Tesoro aparece cuando vuelvan.'}</p>
-        <p style="font-size:0.74rem;color:var(--text-subtle);margin:0.5rem 0 0;line-height:1.55">100 pb = 1 punto de TIR. El Tesoro se toma de FRED${fechaUST ? ` (cierre del ${fechaAR(fechaUST)})` : ''}, pasado a tasa efectiva anual e interpolado a la duration modificada de cada Global. Sin BOPREAL ni bonos con TIR negativa.</p>`;
+      const rLey = rango(leyes), rUst = rango(usts), rCortos = rango(usCortos);
+      el.innerHTML = `<div style="overflow-x:auto"><table class="ladder-table"><thead><tr><th style="text-align:left">Vencimiento</th><th style="text-align:left">Ley argentina contra Nueva York${window.BBGlosario ? BBGlosario.boton('spreadLey') : ''}</th><th style="text-align:left">Contra el Tesoro de EE.UU.${window.BBGlosario ? BBGlosario.boton('spreadUST') : ''}</th></tr></thead><tbody>${filas}${filasCortos}</tbody></table></div>
+        <p class="fb-nota">${rLey ? `<strong>Ley:</strong> el mercado pide ${rLey} más por la ley argentina, según el vencimiento. ` : ''}${rUst ? `<strong>Contra el Tesoro de EE.UU.:</strong> el riesgo país de cada Global está ${rUst.startsWith('entre') ? rUst : 'en ' + rUst}.` : 'No se pudieron traer los rendimientos del Tesoro de EE.UU.; el spread contra el Tesoro aparece cuando vuelvan.'}${rCortos ? ` Los de ley argentina que devuelven todo al vencimiento (${lista(conUst)}) están ${rCortos.startsWith('entre') ? rCortos : 'en ' + rCortos}.` : ''}${negativos.length ? ` ${lista(negativos)} ${negativos.length > 1 ? 'rinden' : 'rinde'} menos que el Tesoro de EE.UU. con la misma duration: ${negativos.length > 1 ? 'sus precios no se explican' : 'su precio no se explica'} solo por el riesgo de que no se pague; también influye, por ejemplo, la demanda local de dólares a corto plazo.` : ''}</p>
+        <p style="font-size:0.74rem;color:var(--text-subtle);margin:0.5rem 0 0;line-height:1.55">100 pb = 1 punto de TIR. El Tesoro se toma de FRED${fechaUST ? ` (cierre del ${fechaAR(fechaUST)})` : ''}, pasado a tasa efectiva anual e interpolado a la duration modificada de cada bono. Sin BOPREAL ni bonos con TIR negativa.</p>`;
     }
 
     // Próximo pago de cada bono, cada 100 nominales: las fechas más cercanas primero
