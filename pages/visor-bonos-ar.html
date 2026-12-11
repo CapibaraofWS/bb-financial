@@ -533,7 +533,7 @@
         const detalle = Object.entries(porSerie)
           .map(([s, syms]) => `<strong>Serie ${s.replace('S','')}</strong> = ${syms.join(', ')}`).join('; ');
         nota.innerHTML = (bopValid.length > bopEnChart.length
-          ? `En la tabla vas a ver <strong>${bopValid.length} BOPREAL</strong> pero en el gráfico hay <strong>${bopEnChart.length} rombos</strong>, uno por serie. No falta ninguno: ${detalle}. Las clases de una misma serie tienen <strong>exactamente el mismo flujo de fondos</strong> y sólo se diferencian por la opción de rescate anticipado, así que caerían todas en el mismo punto. Graficamos la clase más operada de cada serie y el resto queda en el ladder de abajo.`
+          ? `En la tabla vas a ver <strong>${bopValid.length} BOPREAL</strong> pero en el gráfico hay <strong>${bopEnChart.length} ${bopEnChart.length === 1 ? 'rombo' : 'rombos'}</strong>, uno por serie. No falta ninguno: ${detalle}. Las clases de una misma serie tienen <strong>exactamente el mismo flujo de fondos</strong> y sólo se diferencian por la opción de rescate anticipado, así que caerían todas en el mismo punto. Graficamos la clase más operada de cada serie y el resto queda en el ladder de abajo.`
           : '') + (negativos.length
           ? ` <strong>${negativos.map(b => b.sym).join(', ')}</strong> no ${negativos.length > 1 ? 'aparecen' : 'aparece'} en el gráfico: ${negativos.length > 1 ? 'cotizan por encima de lo que les queda' : 'cotiza por encima de lo que le queda'} por pagar y la TIR al vencimiento da negativa. ${negativos.length > 1 ? 'Están' : 'Está'} en la tabla.`
           : '');
@@ -750,7 +750,7 @@
             ${stat('Duration modificada' + gl('mod'), fmt(b.mod))}
             ${stat('Duration Macaulay' + gl('mac'), isFinite(b.mac) ? fmt(b.mac) + ' años' : '—')}
           </div>
-          <p class="fb-nota">${isFinite(b.mod) ? `Si la TIR sube 1 punto, el precio cae ≈ <strong style="color:#ff6b6b">${fmt(b.mod)}%</strong>; si baja 1 punto, sube más o menos lo mismo.` : 'Sin precio no se puede calcular la duration.'}</p>
+          <p class="fb-nota">${isFinite(b.mod) ? `Si la TIR sube 1 punto, el precio cae ≈ <strong style="color:#ff6b6b">${fmt(b.mod)}%</strong>; si baja 1 punto, sube más o menos lo mismo (un poco más, por la convexidad).` : 'Sin precio no se puede calcular la duration.'}</p>
         </div>
 
         <div class="fb-bloque">

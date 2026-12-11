@@ -346,7 +346,7 @@
           <details class="acc-item">
             <summary>Cupón step-up y amortización: los bonos del canje 2020</summary>
             <div class="acc-body">
-              <p>Los Bonares y Globales que salieron del canje de 2020 tienen cupón <strong>step-up</strong>: la tasa empieza baja y sube por escalones. El AL30 pagó 0,125% anual hasta julio de 2021, 0,50% hasta julio de 2023 y 0,75% hasta julio de 2027; desde ahí paga 1,75%.</p>
+              <p>Los Bonares y Globales que salieron del canje de 2020 tienen cupón <strong>step-up</strong>: la tasa empieza baja y sube por escalones. El AL30 pagó 0,125% anual hasta el cupón de julio de 2021 y 0,50% hasta el de julio de 2023; paga 0,75% hasta el de julio de 2027, y el primer cupón con 1,75% se cobra el 09/01/2028.</p>
               <p>Además <strong>amortizan</strong>: devuelven el capital en cuotas semestrales. Por eso, para valuarlos, hay que descontar el flujo completo y no mirar solo el cupón.</p>
               <p>Cómo se lee el prospecto, campo por campo: <a href="blog/como-leer-prospecto-bono">Cómo leer un prospecto de bono (AL30 paso a paso)</a>.</p>
             </div>
@@ -473,7 +473,7 @@
             <dt>Emisión</dt><dd>04/09/2020, en el canje de deuda</dd>
             <dt>Vencimiento</dt><dd>09/07/2030</dd>
             <dt>Fechas de pago</dt><dd>9 de enero y 9 de julio de cada año. Si cae en un día no hábil, se paga el día hábil siguiente.</dd>
-            <dt>Cupón</dt><dd>Step-up: 0,125% anual hasta el pago del 09/07/2021; 0,50% hasta el 09/07/2023; 0,75% hasta el 09/07/2027; 1,75% hasta el final. Siempre sobre el capital que falta.</dd>
+            <dt>Cupón</dt><dd>Step-up: 0,125% anual hasta el pago del 09/07/2021; 0,50% hasta el 09/07/2023; 0,75% hasta el 09/07/2027; 1,75% hasta el final (el primer cupón con esa tasa se cobra el 09/01/2028). Siempre sobre el capital que falta.</dd>
             <dt>Amortización</dt><dd>4% el 09/07/2024 y 8% por semestre desde el 09/01/2025 hasta el 09/07/2030.</dd>
             <dt>Base de cálculo</dt><dd>30/360</dd>
             <dt>Norma</dt><dd><a href="https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-381-2020-341172/texto" target="_blank" rel="noopener">Ley 27.556 y Resolución 381/2020 del Ministerio de Economía</a></dd>
@@ -733,10 +733,11 @@
       fut.forEach((d, i) => { const cf = cupon + (i === fut.length - 1 ? 100 : 0), v = cf * Math.pow(1 + y / 2, -2 * t(d)); sucio += v; mac += t(d) * v; });
       mac /= sucio;
       const corridos = cupon * ((liq - ult) / (fut[0] - ult)), limpio = sucio - corridos, mod = mac / (1 + y / 2);
-      el.innerHTML = '<div class="ap-grid">' + stat('Rendimiento a 10 años hoy', pct(y, 3)) + stat('Precio aproximado', fmt(limpio)) + stat('Paridad', pct(sucio / (100 + corridos))) + stat('Duration modificada', fmt(mod), 'mod') + '</div>' +
+      el.innerHTML = '<div class="ap-grid">' + stat('Rendimiento a 10 años hoy', pct(y, 3)) + stat('Precio limpio aproximado', fmt(limpio)) + stat('Paridad', pct(sucio / (100 + corridos))) + stat('Duration modificada', fmt(mod), 'mod') + '</div>' +
         '<p><strong>Qué se observa.</strong> Cotiza cerca de 100: el mercado no duda de que se pague, así que no hay descuento por riesgo de no pago. Su riesgo es de tasa: con una duration modificada de ' + fmt(mod) +
         ', si su rendimiento sube 1 punto el precio cae cerca de ' + fmt(mod) + '%' + (isFinite(al.mod) ? ', mucho más que el AL30 (' + fmt(al.mod) + '), porque devuelve todo el capital al final y le faltan casi diez años' : '') + '.</p>' +
         (spreadUst != null ? '<p><strong>Cómo razonarlo.</strong> El GD30 rinde ' + pct(gd.ytm) + ' y un bono del Tesoro de EE.UU. con su misma duration, bastante menos: esa brecha, ' + pbN(spreadUst) + ', es el precio del riesgo argentino. En el Tesoro de EE.UU. casi todo el riesgo es de tasa; en el GD30 se suma el de que no se pague.</p>' : '') +
+        '<p class="ap-vivo">En EE.UU. los bonos se cotizan limpios, sin los intereses corridos; en BYMA, sucios. Por eso el precio de arriba es limpio, y la paridad se calcula como en el AL30: precio sucio (limpio + ' + fmt(corridos) + ' de corridos) / valor técnico (100 + corridos).</p>' +
         '<p class="ap-vivo">Rendimiento: FRED, Tesoro a 10 años (DGS10), cierre del ' + fechaAR(o.date) + '. El precio es una aproximación: toma ese rendimiento para esta nota, que vence un poco antes de los 10 años.</p>';
       marcar(el);
     }
