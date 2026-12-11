@@ -1179,7 +1179,7 @@ async function provincias(req, res) {
 // (datos.gob.ar a veces no responde y hace esperar los 15 s del límite; pasa sobre todo justo después de publicar,
 // cuando la caché de Vercel arranca vacía), se manda esa copia y la consulta a la fuente sigue por detrás
 // (waitUntil) para actualizarla. Sin waitUntil no se corta: se espera a la fuente como antes.
-const ESPERA = 6000;
+const ESPERA = 4000;
 const alFinal = p => { try { const c = globalThis[Symbol.for('@vercel/request-context')]?.get?.(); if (c && typeof c.waitUntil === 'function') { c.waitUntil(p); return true; } } catch {} return false; };
 async function modoConCopia(nombre, fn, req, res) {
   const clave = 'indec:copia:' + nombre, capt = { cod: 200, hdr: {}, body: null };

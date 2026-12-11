@@ -165,18 +165,19 @@
   <script>
   (async function () {
     const P = BBPanel, $ = id => document.getElementById(id), num = P.num;
-    const pIcc = P.API.icc();
-    const [em, ind, cal] = await Promise.all([P.API.emae(), P.API.industria(), P.API.calendario()]);
-    // EMAE del archivo del INDEC (en %); industria y construcción de los archivos del INDEC, sobre el portal de datos abiertos
+    // Todo se pide a la vez y cada parte se dibuja apenas llega lo suyo: si una fuente tarda, no frena al EMAE
+    const pIcc = P.API.icc(), pInd = P.API.industria(), pPbi = P.json('/api/indec?pbi=1');
+    const [em, cal] = await Promise.all([P.API.emae(), P.API.calendario()]);
+    // EMAE del archivo del INDEC (en %)
     const es = (em && em.serie) || [], col = k => es.filter(x => Number.isFinite(x[k])).map(x => ({ fecha: x.fecha, valor: x[k] }));
-    const serieInd = k => ((ind && ind[k]) || []).slice(-40).map(([fecha, valor]) => ({ fecha, valor }));
-    const idx = col('desest'), mm = col('mm'), ia = col('ia'), ipi = serieInd('ipi'), isac = serieInd('isac');
+    const idx = col('desest'), mm = col('mm'), ia = col('ia');
     const IND = P.fuente('https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-9-48', 'INDEC');
     // Próxima publicación según el calendario del INDEC
     const proximo = re => { const e = cal && cal.eventos && cal.eventos.find(x => re.test(x.titulo) && x.fecha >= P.hoyISO()); return e ? 'Próximo dato: ' + P.fechaCorta(e.fecha) : ''; };
     // Variación contra el mismo mes del año anterior, a partir del índice
     const interanual = s => s.map((x, i) => { const y = s.find(z => z.fecha === (Number(x.fecha.slice(0, 4)) - 1) + x.fecha.slice(4)); return y ? { fecha: x.fecha, valor: (x.valor / y.valor - 1) * 100 } : null; }).filter(Boolean);
-    const k = $('kpis'); k.innerHTML = '<article class="pa-card" id="k1"></article><article class="pa-card" id="k2"></article><article class="pa-card" id="k3"></article><article class="pa-card" id="k4"></article>';
+    const espera = (id, que) => '<article class="pa-card" id="' + id + '"><p class="que">' + que + '</p><p class="grande">—</p><p class="contexto">Cargando…</p></article>';
+    const k = $('kpis'); k.innerHTML = '<article class="pa-card" id="k1"></article><article class="pa-card" id="k2"></article>' + espera('k3', 'Industria (IPI) · contra un año atrás') + espera('k4', 'Construcción (ISAC) · contra un año atrás');
     const cls = v => v > 0.05 ? 'mejor' : v < -0.05 ? 'peor' : '';
 
     if (mm.length > 1) {
@@ -190,14 +191,30 @@
       P.tarjeta('k2', { que: 'Actividad (EMAE) · contra un año atrás', grande: P.signo(u.valor) + '%', clase: cls(u.valor), contexto: P.mesAnio(u.fecha) + (a ? ' · el mes anterior: ' + P.signo(a.valor) + '%' : ''),
         extra: P.sparkline(ia.slice(-24).map(x => x.valor), { color: '#60a5fa' }), fuentes: 'Fuente: ' + IND });
     }
-    const iIpi = interanual(ipi), iIsac = interanual(isac);
+    P.brillo('#kpis .pa-card');
+
+    // Industria y construcción, de los archivos del INDEC sobre el portal de datos abiertos: llegan por su lado
+    pInd.then(ind => {
+    const serieInd = k => ((ind && ind[k]) || []).slice(-40).map(([fecha, valor]) => ({ fecha, valor }));
+    const iIpi = interanual(serieInd('ipi')), iIsac = interanual(serieInd('isac'));
+    const sinDato = id => { const c = $(id).querySelector('.contexto'); if (c) c.textContent = 'No se pudo cargar. Probá de nuevo en un rato.'; };
+    if (!iIpi.length) sinDato('k3');
+    if (!iIsac.length) sinDato('k4');
     if (iIpi.length) { const u = iIpi.at(-1), a = iIpi.at(-2);
       P.tarjeta('k3', { que: 'Industria (IPI) · contra un año atrás', grande: P.signo(u.valor) + '%', clase: cls(u.valor), contexto: P.mesAnio(u.fecha) + (a ? ' · el mes anterior: ' + P.signo(a.valor) + '%' : ''),
         extra: P.sparkline(iIpi.slice(-24).map(x => x.valor), { color: '#e8c97a' }), fuentes: 'Fuente: ' + P.fuente('https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-6-14', 'INDEC'), ir: '<span style="color:var(--text-subtle)">' + proximo(/IPI manufacturero/) + '</span>' }); }
     if (iIsac.length) { const u = iIsac.at(-1), a = iIsac.at(-2);
       P.tarjeta('k4', { que: 'Construcción (ISAC) · contra un año atrás', grande: P.signo(u.valor) + '%', clase: cls(u.valor), contexto: P.mesAnio(u.fecha) + (a ? ' · el mes anterior: ' + P.signo(a.valor) + '%' : ''),
         extra: P.sparkline(iIsac.slice(-24).map(x => x.valor), { color: '#ff9f7a' }), fuentes: 'Fuente: ' + P.fuente('https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-3-42', 'INDEC'), ir: '<span style="color:var(--text-subtle)">' + proximo(/actividad de la construcción/) + '</span>' }); }
-    P.brillo('#kpis .pa-card');
+    if (typeof Chart !== 'undefined' && (iIpi.length || iIsac.length)) {
+      const fechas = [...new Set(iIpi.concat(iIsac).map(x => x.fecha))].sort().slice(-24);
+      const m = s => { const o = Object.fromEntries(s.map(x => [x.fecha, x.valor])); return fechas.map(f => o[f] ?? null); };
+      new Chart($('g-sect'), { type: 'line', data: { labels: fechas.map(P.mesAnio), datasets: [
+          { label: 'Industria (IPI)', data: m(iIpi), borderColor: '#e8c97a', pointRadius: 2, tension: 0.25, spanGaps: true },
+          { label: 'Construcción (ISAC)', data: m(iIsac), borderColor: '#ff9f7a', pointRadius: 2, tension: 0.25, spanGaps: true } ] },
+        options: P.ejes(v => v + '%', { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12 } }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + P.signo(c.parsed.y) + '%' } } } }) });
+    }
+    });
 
     if (typeof Chart === 'undefined') return;
     if (mm.length) {
@@ -213,17 +230,9 @@
           scales: { x: { ticks: { color: '#9aa5b8', maxRotation: 0, maxTicksLimit: 8 }, grid: { display: false } },
                     y: { min: Math.floor((Math.min(...d.map(x => Math.min(x.valor, fi[antes(x.fecha)] ?? x.valor))) - 1) / 5) * 5, ticks: { color: '#9aa5b8' }, grid: { color: 'rgba(255,255,255,0.05)' } } } }) });
     }
-    if (iIpi.length || iIsac.length) {
-      const fechas = [...new Set(iIpi.concat(iIsac).map(x => x.fecha))].sort().slice(-24);
-      const m = s => { const o = Object.fromEntries(s.map(x => [x.fecha, x.valor])); return fechas.map(f => o[f] ?? null); };
-      new Chart($('g-sect'), { type: 'line', data: { labels: fechas.map(P.mesAnio), datasets: [
-          { label: 'Industria (IPI)', data: m(iIpi), borderColor: '#e8c97a', pointRadius: 2, tension: 0.25, spanGaps: true },
-          { label: 'Construcción (ISAC)', data: m(iIsac), borderColor: '#ff9f7a', pointRadius: 2, tension: 0.25, spanGaps: true } ] },
-        options: P.ejes(v => v + '%', { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12 } }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + P.signo(c.parsed.y) + '%' } } } }) });
-    }
 
     // ---- PBI: qué parte del cambio contra un año atrás puso cada componente (en puntos del PBI de un año antes)
-    const B = await P.json('/api/indec?pbi=1');
+    const B = await pPbi;
     if (B && B.trimestres && B.trimestres.length > 12) {
       const T = B.trimestres, ia = (k, i) => (B[k][i] / B[k][i - 4] - 1) * 100, n = T.length - 1;
       const trim = t => { const [y, q] = t.split('-Q'); return (q === '1' || q === '3' ? q + '.er' : q + '.º') + ' trim. ' + y; };
