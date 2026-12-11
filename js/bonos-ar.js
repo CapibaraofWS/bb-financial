@@ -177,5 +177,30 @@
     return { diaLocal, isoLocal, yrs, semis, couponRate, buildSchedule, shiftMonths, buildBulletSchedule, bopRows, buildBopSchedule,
       flujos, cashflowRows, dias360, pagosCompletos, estadoHoy, metricas };
   }
-  window.BBBonosAR = { crear: crear };
+  // Curva del Tesoro de EE.UU. con la respuesta de /api/fred?series_ids=DGS1,...: FRED da tasas semestrales (bond-equivalent);
+  // se pasan a efectiva anual, la convención de la TIR de acá, y cada plazo se ubica en la duration modificada de un bono
+  // a la par de ese plazo. tasaA(d) interpola linealmente (fuera del rango, el extremo). Plazos: los que habilita /api/fred.
+  const PLAZOS_UST = [['DGS1', 1], ['DGS2', 2], ['DGS5', 5], ['DGS10', 10], ['DGS30', 30]];
+  function durModPar(y, anios) {   // bono a la par con cupón = y, pagos semestrales
+    let P = 0, mac = 0;
+    for (const f of window.BondMath.bulletSchedule(100, y, 2, anios)) { const v = f.cf * Math.pow(1 + y / 2, -2 * f.t); P += v; mac += f.t * v; }
+    return mac / P / (1 + y / 2);
+  }
+  function curvaTesoro(j) {
+    if (!j) return null;
+    let fecha = '';
+    const pts = PLAZOS_UST.map(([id, anios]) => {
+      const o = ((j[id] && j[id].observations) || []).find(x => x.value !== '.' && isFinite(parseFloat(x.value)));
+      if (!o) return null;
+      const y = parseFloat(o.value) / 100; if (!fecha || o.date > fecha) fecha = o.date;
+      return { dur: durModPar(y, anios), tasa: Math.pow(1 + y / 2, 2) - 1 };
+    }).filter(Boolean);
+    if (pts.length < 3) return null;
+    return { fecha, puntos: pts, tasaA(d) {
+      if (d <= pts[0].dur) return pts[0].tasa;
+      for (let i = 1; i < pts.length; i++) if (d <= pts[i].dur) { const a = pts[i - 1], b = pts[i]; return a.tasa + (b.tasa - a.tasa) * (d - a.dur) / (b.dur - a.dur); }
+      return pts[pts.length - 1].tasa;
+    } };
+  }
+  window.BBBonosAR = { crear: crear, curvaTesoro: curvaTesoro, seriesUST: PLAZOS_UST.map(p => p[0]).join(',') };
 })();
