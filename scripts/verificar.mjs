@@ -7,6 +7,7 @@
 //  - mapa: 24 provincias con su trazo y las Islas Malvinas, sin "Falkland"
 //  - palabras que no van (Monitor Argy, Falkland, marcadores {{...}} sin reemplazar, el dominio viejo)
 //  - secretos escritos en archivos del repo (claves, tokens) y las cabeceras de seguridad de vercel.json
+//  - las cuentas del visor de bonos (corre scripts/verificar-bonos.mjs: flujos, TIR y BondMath._test())
 // Vive en scripts/, que no se publica (.vercelignore). Reemplaza a la verificación que estaba fuera del repo y se borró.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -161,6 +162,10 @@ for (const k of ['Content-Security-Policy', 'X-Content-Type-Options', 'Referrer-
 const csp = valor('Content-Security-Policy');
 if (csp && !/frame-ancestors/.test(csp.value)) error('Seguridad', 'vercel.json', 'la CSP no tiene frame-ancestors');
 if (csp && /script-src[^;]*\*(?![.\w])/.test(csp.value)) error('Seguridad', 'vercel.json', 'la CSP permite scripts de cualquier origen');
+
+// ---- 10. Cuentas del visor de bonos argentinos (con fecha y precios fijos, no depende del día)
+const vb = spawnSync(process.execPath, [path.join(RAIZ, 'scripts/verificar-bonos.mjs')], { cwd: RAIZ, encoding: 'utf8' });
+if (vb.status !== 0) error('Bonos', 'scripts/verificar-bonos.mjs', ((vb.stdout || '') + (vb.stderr || '')).trim().split('\n').filter(l => /Fallan|FALLA|Error/.test(l)).join(' · ') || 'no terminó bien');
 
 // ---- Resumen
 const resumen = {
