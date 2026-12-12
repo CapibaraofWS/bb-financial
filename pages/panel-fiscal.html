@@ -125,6 +125,16 @@
         <p class="fuente">Fuente: Secretaría de Hacienda (base caja, Sector Público Nacional no financiero) e <a href="https://www.indec.gob.ar/Nivel4/Tema/3/9/47" target="_blank" rel="noopener">INDEC, PBI a precios corrientes</a>. Cálculo propio.</p>
       </section>
 
+      <section class="pa-graf" aria-labelledby="g-pres-t">
+        <div class="pa-graf-cab"><div>
+          <h3 id="g-pres-t">Cuánto se recauda, contra el tamaño de la economía</h3>
+          <p class="ayuda"><strong>Qué ves:</strong> lo que recauda el Estado nacional en un año como porcentaje del PBI, lo que se suele llamar presión tributaria nacional. Está separado en impuestos que cobra ARCA (IVA, Ganancias, cheque y otros), derechos de aduana y aportes y contribuciones a la seguridad social. No incluye impuestos provinciales, como Ingresos Brutos, ni tasas municipales, que suman varios puntos más. Una parte de lo recaudado va a las provincias por coparticipación.</p>
+        </div><button type="button" class="pa-bajar" data-exportar="g-pres" data-titulo="Presión tributaria nacional" data-fuente="ARCA, Secretaría de Hacienda e INDEC">⬇ Imagen</button></div>
+        <div class="pa-mini" id="m-pres"></div>
+        <div class="lienzo"><canvas id="g-pres" aria-label="Recaudación nacional de cada año en porcentaje del PBI, por tipo de impuesto"></canvas></div>
+        <p class="fuente">Fuente: ARCA, vía Secretaría de Hacienda, e <a href="https://www.indec.gob.ar/Nivel4/Tema/3/9/47" target="_blank" rel="noopener">INDEC, PBI a precios corrientes</a>. Cálculo propio: recaudación de los 12 meses sobre el PBI de los mismos cuatro trimestres.</p>
+      </section>
+
       <section class="pa-graf" aria-labelledby="g-deuda-t">
         <div class="pa-graf-cab"><div>
           <h3 id="g-deuda-t">Cuánto debe el Tesoro y en qué moneda</h3>
@@ -283,6 +293,30 @@
           // En la leyenda, la forma en gris: el color de cada punto dice si es superávit o déficit
           plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12, usePointStyle: true, generateLabels: c => Chart.defaults.plugins.legend.labels.generateLabels(c).map(l => (l.datasetIndex ? Object.assign(l, { fillStyle: '#c9d1dd', strokeStyle: '#c9d1dd' }) : l)) } },
           tooltip: { callbacks: { label: c => c.datasetIndex === 0 ? 'Intereses: ' + num(pri[c.dataIndex] - fin[c.dataIndex]) + '% del PBI' : c.dataset.label + ': ' + P.signo(c.parsed.y) + '% del PBI' } } } }) });
+    }
+
+    // ---- Presión tributaria: lo recaudado en 12 meses sobre el PBI de esos cuatro trimestres, por tipo de recurso
+    if (R.length > 24 && Object.keys(PIB).length) {
+      const RM = Object.fromEntries(R.map(x => [x.p, x])), K = [['dgi', 'Impuestos (ARCA)', '#60a5fa'], ['aduana', 'Aduana', '#e8c97a'], ['segSocial', 'Seguridad social', '#4ade9a']];
+      const calc = (y, q, et) => { const fin = y + '-' + String(q * 3).padStart(2, '0'), [fy, fm] = [y, q * 3];
+        const ms = Array.from({ length: 12 }, (_, n) => { const t = fy * 12 + fm - 1 - n; return RM[Math.floor(t / 12) + '-' + String(t % 12 + 1).padStart(2, '0')]; });
+        const qs = [0, 1, 2, 3].map(k => { let a = y, b = q - k; if (b < 1) { b += 4; a--; } return a + 'Q' + b; });
+        if (ms.some(x => !x) || qs.some(z => !PIB[z])) return null;
+        const g = qs.reduce((s2, z) => s2 + PIB[z], 0) / 4, pc = k => ms.reduce((s2, x) => s2 + x[k], 0) / g * 100;
+        return { et, fin, v: Object.fromEntries(K.map(([k]) => [k, pc(k)])), t: pc('total') }; };
+      const celu = matchMedia('(max-width: 640px)').matches, [ya, qa] = Object.keys(PIB).sort().at(-1).split('Q').map(Number), F = [];
+      for (let y = 2016; y < ya || (y === ya && qa === 4); y++) F.push(calc(y, 4, celu ? "'" + String(y).slice(2) : String(y)));
+      if (qa !== 4) F.push(calc(ya, qa, celu ? ['12 m', P.MES[qa * 3 - 1] + " '" + String(ya).slice(2)] : ['12 meses', 'a ' + P.MES[qa * 3 - 1] + ' ' + ya]));
+      const L = F.filter(Boolean), u = L.at(-1);
+      if (u) {
+        const prev = calc(ya - 1, qa), cuando = qa === 4 ? String(ya) : '12 meses a ' + P.mesLargo(u.fin);
+        $('m-pres').innerHTML = '<div><span>Presión tributaria nacional · ' + cuando + '</span><b>' + num(u.t, 1) + '% del PBI</b><small>' + (prev ? 'Un año antes: ' + num(prev.t, 1) + '%' : '') + '</small></div>' +
+          '<div><span>Cómo se reparte</span><b>' + num(u.v.dgi, 1) + ' + ' + num(u.v.aduana, 1) + ' + ' + num(u.v.segSocial, 1) + '</b><small>Impuestos de ARCA, aduana y seguridad social, en puntos del PBI</small></div>';
+        $('g-pres').dataset.ultimo = cuando;
+        new Chart($('g-pres'), { type: 'bar', data: { labels: L.map(r => r.et), datasets: K.map(([k, n, c]) => ({ label: n, data: L.map(r => r.v[k]), backgroundColor: c, stack: 'p', borderRadius: 2 })) },
+          options: P.ejes(v => num(v, 0) + '%', { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12 } }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + num(c.parsed.y, 1) + '% del PBI', footer: it => 'Total: ' + num(L[it[0].dataIndex].t, 1) + '% del PBI' } } },
+            scales: { x: { stacked: true, ticks: { color: '#9aa5b8', maxRotation: 0, autoSkip: false, font: { size: 10 } }, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { color: '#9aa5b8', callback: v => num(v, 0) + '%' }, grid: { color: 'rgba(255,255,255,0.05)' } } } }) });
+      }
     }
 
     // ---- Deuda del Tesoro por moneda

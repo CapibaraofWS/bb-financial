@@ -16,7 +16,10 @@ const primero = (s, re) => texto((s.match(re) || [])[1]);
 const CLAVES = {
   'panel-precios': 'IPC', 'panel-actividad': 'EMAE PBI', 'panel-actividad#g-emae-t': 'EMAE', 'panel-actividad#g-icc-t': 'ICC',
   'panel-actividad#g-lider-t': 'IL UTDT Di Tella indicador adelantado', 'panel-actividad#g-icg-t': 'ICG UTDT Di Tella',
-  'panel-sectores': 'patentamientos motos escrituras inmuebles CAMMESA demanda eléctrica',
+  'panel-sectores': 'patentamientos motos escrituras inmuebles CAMMESA demanda eléctrica leche tambo lechería',
+  'panel-actividad#g-ice-t': 'ETN ICE tendencia de negocios confianza empresarial industria supermercados expectativas',
+  'panel-energia#g-mexp-t': 'SIACAM exportaciones mineras oro plata litio cobre', 'panel-fiscal#g-pres-t': 'presión tributaria carga impositiva impuestos PBI',
+  'panel-comercio#g-farma-t': 'medicamentos farmacéutica laboratorios remedios importados',
   'panel-usa-precios': 'CPI PCE IPC', 'panel-usa-precios#g-meta-t': 'CPI PCE', 'panel-usa-actividad': 'GDP PBI',
   'panel-usa-empleo': 'nonfarm payrolls NFP', 'panel-expectativas': 'REM', 'panel-tasas': 'TAMAR BADLAR plazo fijo',
   'panel-pobreza': 'CBT CBA EPH', 'panel-usa-tasas': 'Treasury bonos del Tesoro',

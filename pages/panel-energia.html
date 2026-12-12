@@ -119,6 +119,16 @@
         </section>
       </div>
 
+      <section class="pa-graf" aria-labelledby="g-mexp-t">
+        <div class="pa-graf-cab"><div>
+          <h3 id="g-mexp-t">Cuántos dólares deja la minería</h3>
+          <p class="ayuda"><strong>Qué ves:</strong> las exportaciones mineras de cada mes, en millones de dólares, separadas en oro, litio, plata y el resto (cobre, boratos, plomo, cales, rocas y otros minerales). No incluyen petróleo ni gas. El oro sigue siendo el principal, y el litio es el que más creció en los últimos años.</p>
+        </div><button type="button" class="pa-bajar" data-exportar="g-mexp" data-titulo="Exportaciones mineras" data-fuente="Secretaría de Minería (SIACAM)">⬇ Imagen</button></div>
+        <div class="pa-mini" id="m-mexp"></div>
+        <div class="lienzo"><canvas id="g-mexp" aria-label="Exportaciones mineras por mineral"></canvas></div>
+        <p class="fuente">Fuente: <a href="https://www.argentina.gob.ar/economia/mineria/siacam" target="_blank" rel="noopener">Secretaría de Minería, SIACAM</a>, con datos de exportaciones del INDEC.</p>
+      </section>
+
       <section class="bb-faq" style="margin-top:3rem" aria-labelledby="como-t">
         <h2 id="como-t" style="font-family:var(--font-display);font-weight:400;font-size:1.5rem;letter-spacing:-0.01em;margin:0 0 0.75rem">Cómo leer estos números</h2>
         <p>La energía pasó de restar dólares a sumarlos: durante años la Argentina importó gas y combustibles, y el crecimiento de Vaca Muerta dio vuelta el saldo. Por eso la producción de petróleo y gas pesa en el <a href="panel-comercio">comercio exterior</a>, en las <a href="panel-dolar">reservas</a> y en la actividad de Neuquén y Río Negro. El precio internacional del crudo está en <a href="datos">Mercados globales</a>.</p>
@@ -153,6 +163,7 @@
   <script>
   (async function () {
     const P = BBPanel, $ = id => document.getElementById(id), num = P.num;
+    const pOtras = P.json('/api/indec?otrasfuentes=1');
     const [e, co] = await Promise.all([P.API.energia(), P.API.comercio()]);
     if (!e || !e.petroleo) { $('kpis').insertAdjacentHTML('beforebegin', '<p style="color:var(--text-subtle);font-size:0.85rem">No se pudieron cargar los datos. Probá de nuevo en un rato.</p>'); return; }
     // Por día: el petróleo viene en miles de m³ por mes y se pasa a miles de barriles diarios; el gas, en millones de m³ por mes
@@ -211,6 +222,20 @@
           { label: '2016', data: s.map(() => 100), borderColor: 'rgba(232,237,245,0.3)', borderDash: [4, 4], borderWidth: 1, pointRadius: 0 } ] },
         options: P.ejes(v => num(v, 0), { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12, filter: l => l.text !== '2016' } }, tooltip: { filter: c => c.dataset.label !== '2016', callbacks: { label: c => c.dataset.label + ': ' + num(c.parsed.y, 1) } } },
           scales: { x: { ticks: { color: '#9aa5b8', maxRotation: 0, maxTicksLimit: 6 }, grid: { display: false } }, y: { ticks: { color: '#9aa5b8' }, grid: { color: 'rgba(255,255,255,0.05)' } } } }) }); }
+
+    // ---- Exportaciones mineras por mineral (SIACAM), en millones de dólares
+    const O = ((await pOtras) || {}).series || {}, MIN = [['minOro', 'Oro', '#e8c97a'], ['minLitio', 'Litio', '#4ade9a'], ['minPlata', 'Plata', '#cbd5e1'], ['minResto', 'Resto', '#60a5fa']];
+    if ((O.minOro || []).length > 24) {
+      const M = Object.fromEntries(MIN.map(([k]) => [k, Object.fromEntries(O[k] || [])])), tot = p => MIN.reduce((a, [k]) => a + (M[k][p] || 0), 0);
+      const todos = O.minOro.map(([p]) => p), ps = todos.filter(p => p >= '2019-01'), up = todos.at(-1);
+      const suma12 = hasta => { const i = todos.indexOf(hasta); return i < 11 ? null : todos.slice(i - 11, i + 1).reduce((a, p) => a + tot(p), 0); };
+      const hace = (+up.slice(0, 4) - 1) + up.slice(4), s12 = suma12(up), s12a = suma12(hace);
+      $('m-mexp').innerHTML = '<div><span>Exportado en ' + P.mesAnio(up) + '</span><b>US$ ' + num(tot(up), 0) + ' M</b><small>' + (tot(hace) ? P.signo((tot(up) / tot(hace) - 1) * 100) + '% contra un año atrás' : '') + '</small></div>' +
+        (s12 ? '<div><span>Últimos 12 meses</span><b>US$ ' + num(s12, 0) + ' M</b><small>' + (s12a ? P.signo((s12 / s12a - 1) * 100) + '% contra los 12 anteriores · ' : '') + 'oro ' + num(M.minOro[up] / tot(up) * 100, 0) + '%, litio ' + num((M.minLitio[up] || 0) / tot(up) * 100, 0) + '% del último mes</small></div>' : '');
+      new Chart($('g-mexp'), { type: 'bar', data: { labels: ps.map(P.mesAnio), datasets: MIN.map(([k, n, c]) => ({ label: n, data: ps.map(p => M[k][p] ?? 0), backgroundColor: c, stack: 'm' })) },
+        options: P.ejes(v => num(v, 0), { plugins: { legend: ley, tooltip: { callbacks: { label: c => c.dataset.label + ': US$ ' + num(c.parsed.y, 1) + ' M', footer: it => 'Total: US$ ' + num(tot(ps[it[0].dataIndex]), 0) + ' M' } } },
+          scales: { x: { stacked: true, ticks: { color: '#9aa5b8', maxRotation: 0, maxTicksLimit: 8 }, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { color: '#9aa5b8', callback: v => num(v, 0) }, grid: { color: 'rgba(255,255,255,0.05)' } } } }) });
+    } else $('m-mexp').innerHTML = '<p style="color:var(--text-subtle);font-size:0.85rem">No se pudieron cargar las exportaciones mineras. Probá de nuevo en un rato.</p>';
   })();
   </script>
 </body>

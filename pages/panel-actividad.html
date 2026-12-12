@@ -133,6 +133,16 @@
         <p class="fuente">Fuente: <a href="https://www.utdt.edu/ver_contenido.php?id_contenido=2575&amp;id_item_menu=4982" target="_blank" rel="noopener">Universidad Torcuato Di Tella, Centro de Investigación en Finanzas</a>.</p>
       </section>
 
+      <section class="pa-graf" aria-labelledby="g-ice-t">
+        <div class="pa-graf-cab"><div>
+          <h3 id="g-ice-t">El ánimo de las empresas</h3>
+          <p class="ayuda" id="g-ice-ayuda"><strong>Qué ves:</strong> la Encuesta de Tendencia de Negocios del INDEC. Cada mes pregunta a fábricas y a supermercados y mayoristas cómo ven su situación y qué esperan para los próximos tres meses. El indicador de confianza resume las respuestas en un saldo: por encima de cero hay más respuestas favorables que desfavorables, y por debajo, al revés. La encuesta a la industria se publica de esta forma desde 2025; la de supermercados, desde 2020.</p>
+        </div><button type="button" class="pa-bajar" data-exportar="g-ice" data-titulo="Confianza empresarial" data-fuente="INDEC, Encuesta de Tendencia de Negocios">⬇ Imagen</button></div>
+        <div class="pa-mini" id="m-ice"></div>
+        <div class="lienzo"><canvas id="g-ice" aria-label="Indicador de confianza empresarial de la industria y de supermercados y mayoristas"></canvas></div>
+        <p class="fuente">Fuente: <a href="https://www.indec.gob.ar/indec/web/Nivel3-Tema-3-48" target="_blank" rel="noopener">INDEC, Encuesta de Tendencia de Negocios</a> (industria manufacturera y supermercados y autoservicios mayoristas).</p>
+      </section>
+
       <section class="pa-graf" aria-labelledby="g-lider-t">
         <div class="pa-graf-cab"><div>
           <h3 id="g-lider-t">Lo que anticipa la actividad: el Índice Líder</h3>
@@ -315,6 +325,20 @@
         options: P.ejes(v => num(v, 1), { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12 } }, tooltip: { callbacks: { label: c => (c.parsed.y == null ? null : c.dataset.label + ': ' + num(c.parsed.y, 2)) } } },
           scales: { x: { ticks: { color: '#9aa5b8', maxRotation: 0, maxTicksLimit: 8 }, grid: { display: false } }, y: { min: 0, max: 5, ticks: { color: '#9aa5b8' }, grid: { color: 'rgba(255,255,255,0.05)' } } } }) });
     } else sinDatos('m-icg', 'la confianza en el gobierno');
+    // ---- Confianza empresarial (INDEC): saldos en %, la industria desde 2025 y los supermercados desde 2020
+    const EI = O.iceIndustria || [], ES = O.iceSuper || [];
+    if (ES.length > 12) {
+      const EP = Object.fromEntries(O.espIndustria || []), EV = Object.fromEntries(O.espSuper || []), MI = Object.fromEntries(EI), MS = Object.fromEntries(ES);
+      const bloque = (t, L, esp, tEsp) => { if (!L.length) return ''; const [up, uv] = L.at(-1), prev = L.at(-2);
+        return '<div><span>' + t + '</span><b>' + P.signo(uv, 1) + '</b><small>' + P.mesAnio(up) + (prev ? ' · ' + P.signo(uv - prev[1], 1) + ' contra ' + P.mesAnio(prev[0]) : '') + (esp[up] != null ? ' · ' + tEsp + ': ' + P.signo(esp[up], 1) : '') + '</small></div>'; };
+      $('m-ice').innerHTML = bloque('Industria · confianza', EI, EP, 'producción esperada') + bloque('Supermercados y mayoristas · confianza', ES, EV, 'ventas esperadas');
+      const ps = [...new Set(ES.map(([p]) => p).concat(EI.map(([p]) => p)))].sort();
+      new Chart($('g-ice'), { type: 'line', data: { labels: ps.map(P.mesAnio), datasets: [
+          { label: 'Industria', data: ps.map(p => MI[p] ?? null), borderColor: '#60a5fa', borderWidth: 2.5, pointRadius: 0, tension: 0.25 },
+          { label: 'Supermercados y mayoristas', data: ps.map(p => MS[p] ?? null), borderColor: '#4ade9a', borderWidth: 2.5, pointRadius: 0, tension: 0.25 },
+          { label: 'Cero', data: ps.map(() => 0), borderColor: 'rgba(232,237,245,0.3)', borderDash: [4, 4], borderWidth: 1, pointRadius: 0 } ] },
+        options: P.ejes(v => num(v, 0), { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12, filter: l => l.text !== 'Cero' } }, tooltip: { filter: c => c.dataset.label !== 'Cero', callbacks: { label: c => (c.parsed.y == null ? null : c.dataset.label + ': ' + P.signo(c.parsed.y, 1)) } } } }) });
+    } else sinDatos('m-ice', 'la confianza empresarial');
   })();
   </script>
 </body>

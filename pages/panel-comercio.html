@@ -118,6 +118,16 @@
         <div class="lienzo" style="height:340px"><canvas id="g-uso" aria-label="Importaciones por uso económico"></canvas></div>
       </section>
 
+      <section class="pa-graf" aria-labelledby="g-farma-t">
+        <div class="pa-graf-cab"><div>
+          <h3 id="g-farma-t">Medicamentos: cuánto se fabrica en el país y cuánto se importa</h3>
+          <p class="ayuda"><strong>Qué ves:</strong> cómo se reparte lo que factura la industria farmacéutica cada trimestre: lo que se fabrica en el país y se vende acá, lo que se fabrica en el país y se exporta, y los medicamentos importados que se revenden en el país. Está en porcentaje del total, así que la inflación no lo mueve.</p>
+        </div><button type="button" class="pa-bajar" data-exportar="g-farma" data-titulo="Industria farmacéutica: fabricado en el país e importado" data-fuente="INDEC">⬇ Imagen</button></div>
+        <div class="pa-mini" id="m-farma"></div>
+        <div class="lienzo"><canvas id="g-farma" aria-label="Facturación de la industria farmacéutica: producción nacional, exportación y reventa de importados, en porcentaje"></canvas></div>
+        <p class="fuente">Fuente: <a href="https://www.indec.gob.ar/Nivel4/Tema/3/6/19" target="_blank" rel="noopener">INDEC, Industria farmacéutica en la Argentina</a>. Cálculo propio sobre la facturación en pesos corrientes.</p>
+      </section>
+
       <section class="pa-graf" aria-labelledby="g-pc-t">
         <div class="pa-graf-cab"><div>
           <h3 id="g-pc-t">Por qué cambian: precios o cantidades</h3>
@@ -204,7 +214,7 @@
   <script>
   (async function () {
     const P = BBPanel, $ = id => document.getElementById(id), num = P.num, esc = P.esc;
-    const pExt = P.API.externo();
+    const pExt = P.API.externo(), pOtras = P.json('/api/indec?otrasfuentes=1');
     const [c, cal] = await Promise.all([P.API.comercio(), P.API.calendario()]);
     const usd = v => 'US$ ' + Math.round(v).toLocaleString('es-AR') + ' M';
     const usdS = v => (v < 0 ? '−' : '') + usd(Math.abs(v));
@@ -339,6 +349,21 @@
       dibujar('ti');
       P.seg('s-ti', dibujar);
     }
+    }
+
+    // ---- Industria farmacéutica (INDEC, trimestral): parte de la facturación que es producción nacional, exportación o importados
+    const O = ((await pOtras) || {}).series || {}, FN = O.farmaNac || [];
+    if (FN.length > 8) {
+      const FE = Object.fromEntries(O.farmaExpo || []), FI = Object.fromEntries(O.farmaImp || []);
+      const Q = FN.filter(([p]) => FE[p] != null && FI[p] != null).map(([p, n]) => { const t = n + FE[p] + FI[p]; return { p, nac: n / t * 100, expo: FE[p] / t * 100, imp: FI[p] / t * 100 }; });
+      const et = p => p.slice(5, 6) + 'º trim. ' + p.slice(0, 4), u = Q.at(-1), a = Q.find(x => x.p === (+u.p.slice(0, 4) - 1) + u.p.slice(4));
+      $('m-farma').innerHTML = '<div><span>Importados · ' + et(u.p) + '</span><b>' + num(u.imp, 0) + '%</b><small>de lo que factura el sector' + (a ? ' · un año antes: ' + num(a.imp, 0) + '%' : '') + '</small></div>' +
+        '<div><span>Fabricado en el país · ' + et(u.p) + '</span><b>' + num(u.nac + u.expo, 0) + '%</b><small>' + num(u.expo, 0) + ' puntos son exportaciones</small></div>';
+      $('g-farma').dataset.ultimo = et(u.p);
+      const D = [['nac', 'Fabricado en el país, vendido acá', '#60a5fa'], ['expo', 'Fabricado en el país, exportado', '#4ade9a'], ['imp', 'Importado y revendido', '#f59e0b']];
+      new Chart($('g-farma'), { type: 'bar', data: { labels: Q.map(x => x.p.slice(5) + 'T ' + x.p.slice(0, 4)), datasets: D.map(([k, n, c]) => ({ label: n, data: Q.map(x => x[k]), backgroundColor: c, stack: 'f' })) },
+        options: P.ejes(v => v + '%', { plugins: { legend: { labels: { color: '#9aa5b8', boxWidth: 12 } }, tooltip: { callbacks: { title: it => et(Q[it[0].dataIndex].p), label: c => c.dataset.label + ': ' + num(c.parsed.y, 1) + '%' } } },
+          scales: { x: { stacked: true, ticks: { color: '#9aa5b8', maxRotation: 0, maxTicksLimit: 8 }, grid: { display: false } }, y: { stacked: true, min: 0, max: 100, ticks: { color: '#9aa5b8', callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.05)' } } } }) });
     }
   })();
   </script>

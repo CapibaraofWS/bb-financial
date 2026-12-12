@@ -1192,8 +1192,9 @@ async function provincias(req, res) {
 
 // ?otrasfuentes=1: datos de otros organismos, leídos de sus propios archivos (no pasan por el portal de datos abiertos):
 // patentamientos de autos y de motos (Registro de la Propiedad Automotor), demanda de electricidad (CAMMESA), escrituras
-// de compraventa en la Ciudad (Colegio de Escribanos) y, de la Universidad Torcuato Di Tella, el Índice Líder y el
-// Índice de Confianza en el Gobierno. Si una fuente falla, esa serie sale de la última copia buena.
+// de compraventa en la Ciudad (Colegio de Escribanos), de la Universidad Torcuato Di Tella el Índice Líder y el
+// Índice de Confianza en el Gobierno, producción de leche (Lechería), exportaciones mineras (SIACAM), y del INDEC la
+// Encuesta de Tendencia de Negocios y la industria farmacéutica. Si una fuente falla, esa serie sale de la última copia buena.
 const ordenar = o => Object.entries(o).sort((a, b) => (a[0] < b[0] ? -1 : 1));
 const esFechaExcel = v => typeof v === 'number' && v > 30000 && v < 80000;
 async function patentesPais(dataset, tipo) {
@@ -1282,13 +1283,71 @@ async function icgUtdt() {
   if (s.length < 120 || s.some(([, v]) => v < 0 || v > 5)) throw new Error('formato');
   return s;
 }
+const bajar = async (url, ms = 15000) => { const x = await fetch(url, { signal: AbortSignal.timeout(ms), headers: UA }); if (!x.ok) throw new Error('archivo'); return Buffer.from(await x.arrayBuffer()); };
+const r1 = v => Math.round(v * 10) / 10 + 0;
+// Producción primaria de leche (Dirección Nacional de Lechería), en millones de litros por mes
+async function lecheMagyp() {
+  const f = ((leerXlsx(await bajar('https://www.magyp.gob.ar/sitio/areas/ss_lecheria/estadisticas/_01_primaria/_archivos/PPV021_PPV022.xlsx')).find(h => /mensual/i.test(h.nombre)) || {}).filas || []).filter(Boolean);
+  if (!f.some(r => /Litros/i.test(String(r[2] ?? '')))) throw new Error('formato');
+  const out = f.filter(r => esFechaExcel(r[1]) && Number.isFinite(r[2]) && r[2] > 1e8).map(r => [fechaExcel(r[1]).slice(0, 7), r1(r[2] / 1e6)]);
+  if (out.length < 96) throw new Error('formato');
+  return out;
+}
+// Encuesta de Tendencia de Negocios del INDEC: confianza empresarial (cuadro 1) y lo que esperan para los próximos
+// tres meses (cuadro 3, primer balance: producción en la industria, ventas en supermercados). Saldos en %
+async function etnIndec() {
+  const leer = async (arch, pregunta) => {
+    const H = Object.fromEntries(leerXlsx(await bajar(INDEC + '/ftp/cuadros/economia/' + arch)).map(h => [h.nombre.trim(), h.filas.filter(Boolean)]));
+    const c1 = H['Cuadro 1.'] || [], c3 = H['Cuadro 3.'] || [];
+    if (!c1.some(r => /confianza empresarial/i.test(String(r[1] ?? r[0] ?? ''))) || !c3.some(r => pregunta.test(String(r[2] ?? '')))) throw new Error('formato');
+    const ice = c1.filter(r => esFechaExcel(r[0]) && Number.isFinite(r[1])).map(r => [fechaExcel(r[0]).slice(0, 7), r1(r[1])]);
+    const esp = c3.filter(r => esFechaExcel(r[0]) && Number.isFinite(r[5])).map(r => [fechaExcel(r[0]).slice(0, 7), r1(r[5])]);
+    if (ice.length < 12 || ice.some(([, v]) => Math.abs(v) > 100)) throw new Error('formato');
+    return [ice, esp];
+  };
+  const [[iceIndustria, espIndustria], [iceSuper, espSuper]] = await Promise.all([leer('serie_etn_im.xlsx', /volumen de producción/i), leer('serie_etn_sam.xlsx', /situación comercial/i)]);
+  return { iceIndustria, espIndustria, iceSuper, espSuper };
+}
+// Exportaciones mineras (SIACAM, Secretaría de Minería), millones de dólares FOB por mes, desde 2010
+async function expoMinera() {
+  const L = (await bajar('https://www.mecon.gob.ar/dataset/Comercio/expominerales-siacam.csv', 20000)).toString('utf8').split(/\r?\n/);
+  if (!/^"?ANYO"?,"?MES"?,"?GRUPO"?,"?SECTOR"?,"?FOB"?$/.test(L[0].replace(/^\uFEFF/, "").trim())) throw new Error('formato');
+  const GR = { Oro: 'minOro', Litio: 'minLitio', Plata: 'minPlata' }, t = { minOro: {}, minLitio: {}, minPlata: {}, minResto: {} };
+  for (const l of L.slice(1)) {
+    const c = (l.match(/("[^"]*"|[^,]+)(?=,|$)/g) || []).map(v => v.replace(/"/g, '').trim());
+    if (c.length !== 5 || !/^\d{4}$/.test(c[0]) || c[0] < '2010' || !/^\d{1,2}$/.test(c[1]) || !Number.isFinite(Number(c[4]))) continue;
+    const p = c[0] + '-' + c[1].padStart(2, '0'), k = GR[c[2]] || 'minResto'; t[k][p] = (t[k][p] || 0) + Number(c[4]);
+  }
+  const out = Object.fromEntries(Object.entries(t).map(([k, o]) => [k, ordenar(o).map(([p, v]) => [p, r1(v / 1e6)])]));
+  if (out.minOro.length < 120 || out.minLitio.length < 60) throw new Error('formato');
+  return out;
+}
+// Industria farmacéutica (INDEC, trimestral, millones de pesos corrientes): lo fabricado en el país para el mercado
+// interno, lo exportado y la reventa de medicamentos importados. El nombre del archivo lleva el año
+async function farmaIndec() {
+  const tema = await fetch(INDEC + '/Nivel4/Tema/3/6/19', { signal: AbortSignal.timeout(10000), headers: UA }).then(r => (r.ok ? r.text() : ''));
+  const ruta = (tema.match(/\/ftp\/cuadros\/economia\/sh_industria_farmaceutica_\d{4}\.xls/) || [])[0];
+  if (!ruta) throw new Error('sin archivo');
+  const f = ((leerXls(await bajar(INDEC + ruta)).find(h => /^cuadro 1$/i.test(h.nombre.trim())) || {}).filas || []).filter(Boolean);
+  if (!/Reventa local de importados/i.test(String((f.find(r => /Per[ií]odo/.test(String(r[0] ?? ''))) || [])[4] ?? ''))) throw new Error('formato');
+  const out = { farmaNac: [], farmaExpo: [], farmaImp: [] }; let anio = null;
+  for (const r of f) {
+    const a = Number(r[1]); if (a > 2000 && a < 2100) anio = a;
+    const q = String(r[2] ?? '').match(/^(\d)º trimestre/);
+    if (!anio || !q || ![4, 6, 7].every(i => Number.isFinite(r[i]))) continue;
+    const p = anio + 'Q' + q[1]; out.farmaNac.push([p, Math.round(r[6])]); out.farmaExpo.push([p, Math.round(r[7])]); out.farmaImp.push([p, Math.round(r[4])]);
+  }
+  if (out.farmaNac.length < 20) throw new Error('formato');
+  return out;
+}
 async function otrasFuentes(req, res) {
   const fuentes = { patAutos: () => patentesPais('estadistica-de-tramites-de-automotores', 'Automotores'), patMotos: () => patentesPais('estadistica-de-tramites-de-motovehiculos', 'Motovehículos'),
-    demanda: demandaCammesa, escrituras: escriturasCaba, lider: liderUtdt, icg: icgUtdt };
+    demanda: demandaCammesa, escrituras: escriturasCaba, lider: liderUtdt, icg: icgUtdt, leche: lecheMagyp, etn: etnIndec, mineria: expoMinera, farma: farmaIndec };
   const claves = Object.keys(fuentes);
   const [rs, copia] = await Promise.all([Promise.allSettled(claves.map(k => fuentes[k]())), redis(['GET', 'indec:copia:otrasfuentes']).then(v => JSON.parse(v || 'null')).catch(() => null)]);
   const series = {}, mal = [];
-  rs.forEach((r, i) => { if (r.status === 'fulfilled') Object.assign(series, claves[i] === 'lider' ? r.value : { [claves[i]]: r.value }); else mal.push(claves[i] + ': ' + r.reason?.message); });
+  // Cada fuente devuelve una serie o un grupo de series con nombre
+  rs.forEach((r, i) => { if (r.status === 'fulfilled') Object.assign(series, Array.isArray(r.value) ? { [claves[i]]: r.value } : r.value); else mal.push(claves[i] + ': ' + r.reason?.message); });
   for (const [k, v] of Object.entries((copia && copia.series) || {})) if (!series[k] && Array.isArray(v)) series[k] = v;
   if (mal.length) console.error('Otras fuentes: ' + mal.join(' | '));
   if (!Object.keys(series).length) return res.status(502).json({ error: 'No se pudieron leer los datos' });
