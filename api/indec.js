@@ -1356,14 +1356,18 @@ const grupoMav = (op, gt) => { const o = String(op || '').toUpperCase(), s = SEG
 // [monto nominal, suma de tasa × monto, cantidad, suma de plazo × monto] por día y por grupo
 const sumarMav = (a, n, t, p, c = 1) => { a[0] += n; a[1] += t * n; a[2] += c; a[3] += p * n; return a; };
 const r2 = v => Math.round(v * 100) / 100;
+const VER_MAV = 2;   // subirlo si se arregla el lector: los archivos que no se pudieron leer se vuelven a intentar
 // Algunas bases traen un millón de filas vacías con formato (marzo de 2025: hoja de más de 100 MB, unos 600 MB de memoria)
 async function diasZipMav(url) {
   const z = archivos(await bajar(url, 12000), 300e6), k = Object.keys(z).find(n => /base de datos.*\.xlsx$/i.test(n));
-  if (!k) return {};
+  if (!k) throw new Error('formato');
   const filas = (leerXlsx(z[k](), 300e6)[0] || {}).filas || [], cab = filas.find(r => r && r.includes('Operatoria') && r.includes('Tasa'));
   if (!cab) throw new Error('formato');
-  const [iF, iO, iM, iP, iG, iT, iN] = ['Fec.Con.', 'Operatoria', 'Mon.', 'Plazo', 'Gtia.', 'Tasa', 'Monto Nominal'].map(n => cab.indexOf(n));
-  if ([iF, iO, iM, iP, iG, iT, iN].some(i => i < 0)) throw new Error('formato');
+  let pos = ['Fec.Con.', 'Operatoria', 'Mon.', 'Plazo', 'Gtia.', 'Tasa', 'Monto Nominal'].map(n => cab.indexOf(n));
+  // Septiembre de 2024 trae la fila de títulos cortada, pero las filas tienen las mismas columnas que el resto
+  if (pos.some(i => i < 0) && cab[0] === 'Fec.Con.' && cab[4] === 'Operatoria' && cab[5] === 'Mon.' && cab[6] === 'Plazo') pos = [0, 4, 5, 6, 10, 11, 12];
+  if (pos.some(i => i < 0)) throw new Error('formato');
+  const [iF, iO, iM, iP, iG, iT, iN] = pos;
   const out = {};
   for (const r of filas) {
     if (!r || !esFechaExcel(r[iF]) || r[iM] !== '$') continue;
@@ -1414,7 +1418,8 @@ async function mav(req, res) {
   const t0 = Date.now();
   const [hoyR, men, sem, guard] = await Promise.allSettled([hoyMav(), listaMav('informes-mensuales', RE_MAV.mensual), listaMav('informes-semanales', RE_MAV.semanal), redis(['HGETALL', 'mav:archivos'])]);
   const hecho = {}, g = guard.value;
-  if (Array.isArray(g)) for (let i = 0; i + 1 < g.length; i += 2) { try { hecho[g[i]] = JSON.parse(g[i + 1]); } catch {} }
+  // Los que no se pudieron leer quedan como { _v }: se reintentan solo si el lector cambió de versión
+  if (Array.isArray(g)) for (let i = 0; i + 1 < g.length; i += 2) { try { const o = JSON.parse(g[i + 1]); if (Object.keys(o).length && !(o._v < VER_MAV)) hecho[g[i]] = o; } catch {} }
   // Los archivos que faltan, del más nuevo al más viejo, mientras haya tiempo (el resto, en las próximas consultas)
   const carpeta = u => (u.match(/uploads\/(\d{4}\/\d{2})/) || [])[1] || '';
   const faltan = [...(men.value || []), ...(sem.value || [])].filter(u => !hecho[u]).sort((a, b) => (carpeta(a) < carpeta(b) ? 1 : -1));
@@ -1426,14 +1431,14 @@ async function mav(req, res) {
     try { hecho[u] = await diasZipMav(u); await redis(['HSET', 'mav:archivos', u, JSON.stringify(hecho[u])]); }
     catch (e) {
       console.error('MAV ' + u.split('/').pop() + ': ' + e.message);
-      // Un archivo con otro formato no se vuelve a intentar (queda vacío); si falla la descarga, se reintenta después
-      if (e.message === 'formato') { hecho[u] = {}; await redis(['HSET', 'mav:archivos', u, '{}']); } else { pendientes++; frenar = true; }
+      // Un archivo con otro formato no se vuelve a intentar (ver VER_MAV); si falla la descarga, se reintenta después
+      if (e.message === 'formato') { hecho[u] = { _v: VER_MAV }; await redis(['HSET', 'mav:archivos', u, JSON.stringify(hecho[u])]); } else { pendientes++; frenar = true; }
     }
   }
   // Día por día: mandan los mensuales; los semanales completan lo que todavía no tiene informe mensual
   const dias = {}, esMes = u => /mensual/i.test(u);
   for (const u of Object.keys(hecho).sort((a, b) => esMes(b) - esMes(a)))
-    for (const [d, v] of Object.entries(hecho[u] || {})) if (!dias[d]) dias[d] = v;
+    for (const [d, v] of Object.entries(hecho[u] || {})) if (d[0] !== '_' && !dias[d]) dias[d] = v;
   const lunes = d => { const t = Date.parse(d + 'T00:00:00Z'), w = (new Date(t).getUTCDay() + 6) % 7; return new Date(t - w * 864e5).toISOString().slice(0, 10); };
   const juntar = clave => { const o = {};
     for (const [d, v] of Object.entries(dias)) { const x = (o[clave(d)] = o[clave(d)] || {}); for (const [gr, a] of Object.entries(v)) sumarMav(x[gr] = x[gr] || [0, 0, 0, 0], a[0], a[1] / a[0], a[3] / a[0], a[2]); }
