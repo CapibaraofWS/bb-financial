@@ -21,7 +21,7 @@ const CLAVES = {
   'panel-fiscal#g-pres-t': 'presión tributaria carga impositiva impuestos PBI',
   'panel-comercio#g-farma-t': 'medicamentos farmacéutica laboratorios remedios importados',
   'panel-usa-precios': 'CPI PCE IPC', 'panel-usa-precios#g-meta-t': 'CPI PCE', 'panel-usa-actividad': 'GDP PBI',
-  'panel-usa-empleo': 'nonfarm payrolls NFP', 'panel-expectativas': 'REM', 'panel-tasas': 'TAMAR BADLAR plazo fijo',
+  'panel-usa-empleo': 'nonfarm payrolls NFP', 'panel-expectativas': 'REM', 'panel-tasas': 'TAMAR BADLAR plazo fijo', 'panel-pymes': 'MAV echeq cheques pagarés FCE SGR aval descuento de cheques financiamiento pyme pymes',
   'panel-pobreza': 'CBT CBA EPH', 'panel-usa-tasas': 'Treasury bonos del Tesoro',
 };
 // Otras páginas con datos que también se buscan (no son paneles): van con su título y su descripción

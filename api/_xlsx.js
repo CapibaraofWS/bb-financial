@@ -27,8 +27,9 @@ export function archivos(buf, tope = 20e6) {
 const ent = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 const columna = letras => [...letras].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1;
 
-export function leerXlsx(buf) {
-  const z = archivos(buf);
+// tope: tamaño máximo de cada parte al descomprimir (las bases de datos del MAV pasan los 20 MB)
+export function leerXlsx(buf, tope) {
+  const z = archivos(buf, tope);
   const txt = k => (z[k] ? z[k]().toString('utf8') : '');
   const textos = [...txt('xl/sharedStrings.xml').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => ent(m[1].replace(/<rPh[\s\S]*?<\/rPh>/g, '').replace(/<[^>]+>/g, '')));
   const rels = {};

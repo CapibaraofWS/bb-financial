@@ -86,6 +86,7 @@ var BB_GLIFO_DE = {
   'linea-de-pobreza': ['casa', '#ff9f7a'],      'panel-argentina': ['barras', '#64d2ff'],
   'panel-pobreza': ['barras', '#ff9f7a'],     'panel-precios': ['barras', '#e8c97a'],
   'panel-dolar': ['dolar', '#4ade9a'],         'panel-tasas': ['porcentaje', '#60a5fa'],
+  'panel-pymes': ['maletin', '#4ade9a'],
   'panel-actividad': ['subida', '#60a5fa'],
   'panel-empleo': ['maletin', '#a78bfa'],      'sueldo-vs-promedio': ['balanza', '#a78bfa'],
   'panel-comercio': ['globo', '#4ade9a'],      'panel-fiscal': ['balanza', '#e8c97a'],

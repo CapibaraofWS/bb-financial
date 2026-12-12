@@ -1341,6 +1341,110 @@ async function otrasFuentes(req, res) {
   return res.status(200).json({ actualizado: new Date().toISOString(), series });
 }
 
+// ?mav=1: financiamiento PyME en el Mercado Argentino de Valores (MAV). Cheques (echeq y físicos), pagarés y facturas
+// de crédito electrónicas en pesos y a tasa fija:
+// - hoy: la portada del MAV trae en el HTML las operaciones del día, por plazo y por segmento.
+// - historia: los informes mensuales (desde junio de 2024) y semanales traen en un ZIP la base con cada operación; se
+//   resume por día y por grupo, y cada archivo leído queda en Redis (los semanales dejan de figurar en la lista a los
+//   pocos meses). Nunca se guardan ni se muestran los nombres de las empresas: solo totales y promedios.
+const MAV = 'https://mav-sa.com.ar';
+const SEG_MAV = { Avalista: 'Aval', 'Ag. Vendedor': 'Gar', 'No Garantizado': 'NoGar' };
+const grupoMav = (op, gt) => { const o = String(op || '').toUpperCase(), s = SEG_MAV[String(gt || '').trim()];
+  if (!s || /TAMAR|AJUSTE/.test(o)) return null;
+  if (/^(ECHEQ|CH\.?\s?DIF|CPD)/.test(o)) return 'cheq' + s;
+  return /^PAGARE/.test(o) ? 'pagare' : /^FCE/.test(o) ? 'fce' : null; };
+// [monto nominal, suma de tasa × monto, cantidad, suma de plazo × monto] por día y por grupo
+const sumarMav = (a, n, t, p, c = 1) => { a[0] += n; a[1] += t * n; a[2] += c; a[3] += p * n; return a; };
+const r2 = v => Math.round(v * 100) / 100;
+// Algunas bases traen un millón de filas vacías con formato (marzo de 2025: hoja de más de 100 MB, unos 600 MB de memoria)
+async function diasZipMav(url) {
+  const z = archivos(await bajar(url, 12000), 300e6), k = Object.keys(z).find(n => /base de datos.*\.xlsx$/i.test(n));
+  if (!k) return {};
+  const filas = (leerXlsx(z[k](), 300e6)[0] || {}).filas || [], cab = filas.find(r => r && r.includes('Operatoria') && r.includes('Tasa'));
+  if (!cab) throw new Error('formato');
+  const [iF, iO, iM, iP, iG, iT, iN] = ['Fec.Con.', 'Operatoria', 'Mon.', 'Plazo', 'Gtia.', 'Tasa', 'Monto Nominal'].map(n => cab.indexOf(n));
+  if ([iF, iO, iM, iP, iG, iT, iN].some(i => i < 0)) throw new Error('formato');
+  const out = {};
+  for (const r of filas) {
+    if (!r || !esFechaExcel(r[iF]) || r[iM] !== '$') continue;
+    const g = grupoMav(r[iO], r[iG]), t = r[iT], n = r[iN], p = r[iP];
+    if (!g || !(t > 0 && t < 300) || !(n > 0) || !(p > 0 && p < 4000)) continue;
+    const d = fechaExcel(r[iF]), dia = (out[d] = out[d] || {});
+    sumarMav(dia[g] = dia[g] || [0, 0, 0, 0], n, t, p);
+  }
+  for (const dia of Object.values(out)) for (const a of Object.values(dia)) { a[0] = Math.round(a[0]); a[1] = Math.round(a[1]); a[3] = Math.round(a[3]); }
+  return out;
+}
+const RE_MAV = { mensual: /https:\/\/mav-sa\.com\.ar\/wp-content\/uploads\/\d{4}\/\d{2}\/Informe[-_]mensual[-_][\w.-]+\.zip/gi,
+  semanal: /https:\/\/mav-sa\.com\.ar\/wp-content\/uploads\/\d{4}\/\d{2}\/Informe-Semanal-[\w.-]+\.zip/gi };
+const listaMav = async (pag, re) => [...new Set((await fetch(MAV + '/reportes-y-novedades/' + pag + '/', { signal: AbortSignal.timeout(15000), headers: UA }).then(r => (r.ok ? r.text() : ''))).match(re) || [])];
+// Operaciones del día en la portada: una tabla por instrumento (pestañas Echeq, Pagarés y FCE), con una fila por plazo
+const numAr = v => Number(String(v).replace(/[^\d,-]/g, '').replace(',', '.'));
+async function hoyMav() {
+  const s = await fetch(MAV + '/', { signal: AbortSignal.timeout(15000), headers: UA }).then(r => (r.ok ? r.text() : ''));
+  const tit = {};
+  for (const m of s.matchAll(/id="(e-n-tab-title-\d+)"[\s\S]*?<span class="e-n-tab-title-text">\s*([^<]+?)\s*<\/span>/g)) tit[m[1]] = m[2];
+  const paneles = [...s.matchAll(/role="tabpanel" aria-labelledby="(e-n-tab-title-\d+)"/g)].map(m => ({ t: tit[m[1]], i: m.index })), INST = { Echeq: 'cheq', 'Pagarés': 'pagare', FCE: 'fce' };
+  if (!paneles.some(p => p.t === 'Echeq')) throw new Error('formato');
+  const hoy = new Date(Date.now() - 3 * 36e5), anio = hoy.getUTCFullYear(), g = {}, fechas = {};
+  paneles.forEach((p, j) => {
+    const inst = INST[p.t]; if (!inst) return;
+    const bloque = s.slice(p.i, j + 1 < paneles.length ? paneles[j + 1].i : p.i + 600000);
+    for (const m of bloque.matchAll(/<tr>\s*((?:<td>[\s\S]*?<\/td>\s*){12})<\/tr>/g)) {
+      const c = [...m[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].map(x => x[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+      const dias = parseInt(c[0], 10), vto = c[1].match(/^(\d{2})\/(\d{2})$/), [tmin, tmax, t, n, cant] = [c[2], c[3], c[4], c[6], c[8]].map(numAr);
+      const seg = { Avalado: 'Aval', Garantizado: 'Gar', 'No Garantizado': 'NoGar', NoGarantizado: 'NoGar' }[c[9]];
+      if (c[5] !== '$' || !seg || !vto || !(dias > 0) || !(t > 0 && t < 300) || !(n > 0)) continue;
+      // Los pagarés que ajustan por TAMAR muestran solo el margen sobre la tasa (2 o 3 puntos): la tabla del día no los separa
+      if (inst === 'pagare' && t < 8) continue;
+      const k = inst === 'cheq' ? 'cheq' + seg : inst, a = (g[k] = g[k] || { s: [0, 0, 0, 0], min: t, max: t });
+      sumarMav(a.s, n, t, dias, cant > 0 ? cant : 1); a.min = Math.min(a.min, tmin > 0 ? tmin : t); a.max = Math.max(a.max, tmax > 0 ? tmax : t);
+      // Fecha de la operación: vencimiento menos el plazo (el año se deduce)
+      let v = Date.UTC(anio, +vto[2] - 1, +vto[1]); if (v < hoy.getTime() - 5 * 864e5) v = Date.UTC(anio + 1, +vto[2] - 1, +vto[1]);
+      const f = new Date(v - dias * 864e5).toISOString().slice(0, 10); fechas[f] = (fechas[f] || 0) + 1;
+    }
+  });
+  if (!Object.keys(g).length) return null;
+  const fecha = Object.entries(fechas).sort((a, b) => b[1] - a[1])[0][0];
+  return { fecha, grupos: Object.fromEntries(Object.entries(g).map(([k, a]) => [k, { tasa: r2(a.s[1] / a.s[0]), min: a.min, max: a.max, monto: Math.round(a.s[0]), cant: a.s[2], plazo: Math.round(a.s[3] / a.s[0]) }])) };
+}
+// Grupo → [tasa promedio ponderada por monto, monto en millones, cantidad, plazo promedio en días]
+const resumenMav = sumas => Object.fromEntries(Object.entries(sumas).map(([k, a]) => [k, [r2(a[1] / a[0]), Math.round(a[0] / 1e6), a[2], Math.round(a[3] / a[0])]]));
+async function mav(req, res) {
+  const t0 = Date.now();
+  const [hoyR, men, sem, guard] = await Promise.allSettled([hoyMav(), listaMav('informes-mensuales', RE_MAV.mensual), listaMav('informes-semanales', RE_MAV.semanal), redis(['HGETALL', 'mav:archivos'])]);
+  const hecho = {}, g = guard.value;
+  if (Array.isArray(g)) for (let i = 0; i + 1 < g.length; i += 2) { try { hecho[g[i]] = JSON.parse(g[i + 1]); } catch {} }
+  // Los archivos que faltan, del más nuevo al más viejo, mientras haya tiempo (el resto, en las próximas consultas)
+  const carpeta = u => (u.match(/uploads\/(\d{4}\/\d{2})/) || [])[1] || '';
+  const faltan = [...(men.value || []), ...(sem.value || [])].filter(u => !hecho[u]).sort((a, b) => (carpeta(a) < carpeta(b) ? 1 : -1));
+  // Pocos por consulta: el MAV responde 429 si se le piden muchos archivos seguidos, y ahí se frena hasta la próxima
+  let pendientes = 0, bajados = 0, frenar = false;
+  for (const u of faltan) {
+    if (frenar || bajados >= 3 || Date.now() - t0 > 12000) { pendientes++; continue; }   // la función corta a los 30 s
+    bajados++;
+    try { hecho[u] = await diasZipMav(u); await redis(['HSET', 'mav:archivos', u, JSON.stringify(hecho[u])]); }
+    catch (e) {
+      console.error('MAV ' + u.split('/').pop() + ': ' + e.message);
+      // Un archivo con otro formato no se vuelve a intentar (queda vacío); si falla la descarga, se reintenta después
+      if (e.message === 'formato') { hecho[u] = {}; await redis(['HSET', 'mav:archivos', u, '{}']); } else { pendientes++; frenar = true; }
+    }
+  }
+  // Día por día: mandan los mensuales; los semanales completan lo que todavía no tiene informe mensual
+  const dias = {}, esMes = u => /mensual/i.test(u);
+  for (const u of Object.keys(hecho).sort((a, b) => esMes(b) - esMes(a)))
+    for (const [d, v] of Object.entries(hecho[u] || {})) if (!dias[d]) dias[d] = v;
+  const lunes = d => { const t = Date.parse(d + 'T00:00:00Z'), w = (new Date(t).getUTCDay() + 6) % 7; return new Date(t - w * 864e5).toISOString().slice(0, 10); };
+  const juntar = clave => { const o = {};
+    for (const [d, v] of Object.entries(dias)) { const x = (o[clave(d)] = o[clave(d)] || {}); for (const [gr, a] of Object.entries(v)) sumarMav(x[gr] = x[gr] || [0, 0, 0, 0], a[0], a[1] / a[0], a[3] / a[0], a[2]); }
+    return ordenar(o).map(([p, x]) => ({ p, g: resumenMav(x) })); };
+  const hoy = hoyR.status === 'fulfilled' ? hoyR.value : null, semanas = juntar(lunes), meses = juntar(d => d.slice(0, 7));
+  if (hoyR.status === 'rejected') console.error('MAV portada: ' + hoyR.reason?.message);
+  if (!hoy && !semanas.length) throw new Error('sin datos');
+  res.setHeader('Cache-Control', pendientes ? 's-maxage=300, stale-while-revalidate=86400' : 's-maxage=900, stale-while-revalidate=86400');
+  return res.status(200).json({ actualizado: new Date().toISOString(), hoy, semanas, meses, ultimoDia: Object.keys(dias).sort().at(-1) || null, pendientes });
+}
+
 // Respaldo de cada modo: la última respuesta buena queda en Redis. Si la fuente falla, o tarda más de ESPERA
 // (datos.gob.ar a veces no responde y hace esperar los 15 s del límite; pasa sobre todo justo después de publicar,
 // cuando la caché de Vercel arranca vacía), se manda esa copia y la consulta a la fuente sigue por detrás
@@ -1394,6 +1498,7 @@ export default async function handler(req, res) {
   if (req.query.otrosprecios) return modoConCopia('otrosprecios', otrosPrecios, req, res);
   if (req.query.externo) return modoConCopia('externo', externo, req, res);
   if (req.query.otrasfuentes) return modoConCopia('otrasfuentes', otrasFuentes, req, res);
+  if (req.query.mav) return modoConCopia('mav', mav, req, res);
   const series = req.query.series;
 
   if (!series || !/^[A-Za-z0-9._,-]{1,300}$/.test(series)) {
