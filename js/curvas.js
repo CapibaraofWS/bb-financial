@@ -99,7 +99,9 @@
   function lineasTooltip(p) {
     const g = est.g, L = ['Vence el ' + fecha(p.vence) + ' (' + p.dias + ' días)', 'Precio: ' + (g === 'usd' ? 'US$ ' : '$ ') + nf(p.precio, p.precio < 1000 ? 2 : 0) + (Number.isFinite(p.variacion) ? ' (' + signo(p.variacion, 2) + '% en el día)' : '')];
     L.push(ejeY().replace(/ \(.*\)$/, '') + ': ' + nf(p.y, 2) + unidadY() + (p.dpb != null ? ' (' + (p.dpb > 0 ? '+' : p.dpb < 0 ? '−' : '') + Math.abs(p.dpb) + ' pb)' : ''));
+    if (p.opcion && Number.isFinite(p.tasaOpcion)) L.push('Si se usa la opción de cobrar el ' + fecha(p.opcion) + ': ' + nf(p.tasaOpcion * 100, 2) + '%');
     if (g === 'fija' && Number.isFinite(p.tem)) L.push('TEM ' + nf(p.tem * 100, 2) + '% · TNA ' + nf(p.tna * 100, 2) + '%');
+    if (g === 'tamar' && Number.isFinite(p.margenContrato)) L.push('Margen con el que se emitió: ' + nf(p.margenContrato, 2) + ' p.');
     if (g === 'tamar' && Number.isFinite(p.tea)) L.push('Rinde ' + nf(p.tea * 100, 2) + '% anual si la TAMAR queda en ' + nf(D.tamar.supuesto, 2) + '%');
     if (g === 'duales') L.push(est.pata === 'cer' ? 'Pata TAMAR: margen de ' + nf(p.tamarMargen * 100, 2) + ' p. (' + nf(p.tamarTea * 100, 2) + '% anual)' : 'Pata CER: tasa real de ' + nf(p.tasaCer * 100, 2) + '%');
     if (p.dual) L.push('Dual TAMAR / dólar linked: acá, su pata en dólares');
@@ -112,9 +114,11 @@
     $('cv-pata').style.display = g === 'duales' ? '' : 'none';
     $('cv-x').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === est.x)));
     const tam = D && D.tamar ? nf(D.tamar.supuesto, 2) + '%' : 'su promedio reciente';
-    GRUPOS.tamar.que = 'Cuánto rinde cada bono por encima de la TAMAR, si la TAMAR se queda en ' + tam + ' (el promedio de sus últimos 7 días hábiles) hasta el vencimiento.';
+    GRUPOS.tamar.que = 'Cuánto rinde cada bono por encima de la TAMAR, si la TAMAR se queda en ' + tam + ' (el promedio de sus últimos 7 días hábiles) hasta el vencimiento. El margen de emisión es el que el bono paga de verdad y no cambia; el de mercado sale del precio de hoy: si es menor, el bono se paga más caro que su capital más los intereses acumulados.';
     GRUPOS.duales.que = 'Pagan lo que más rinda entre el capital ajustado por CER y la TAMAR más 3%. La pata CER muestra la tasa real, como la informa Finanzas; la pata TAMAR, el margen sobre la TAMAR si se queda en ' + tam + '.';
-    $('cv-que').textContent = GRUPOS[g].que;
+    // Un bono con opción de cobro anticipado tiene dos rendimientos: hasta el vencimiento y hasta la fecha de la opción
+    const conOp = g === 'fija' && D ? D.grupos.fija.find(b => b.opcion && Number.isFinite(b.tasaOpcion)) : null;
+    $('cv-que').textContent = GRUPOS[g].que + (conOp ? ' El ' + conOp.sym + ' deja cobrar el capital antes, el ' + fecha(conOp.opcion) + ': contado hasta esa fecha rinde ' + nf(conOp.tasaOpcion * 100, 2) + '% en lugar de ' + nf(conOp.tasa * 100, 2) + '%.' : '');
     if (g === 'usd' && !USD) { $('cv-sub').textContent = 'Cargando los bonos en dólares…'; return; }
     if (g !== 'usd' && !D) return;
     $('cv-sub').textContent = D ? (D.vivo ? 'Precios de la rueda del ' + fecha(D.rueda) + ' contra el cierre del ' + fecha(D.ruedaAnterior) : 'Cierre del ' + fecha(D.rueda) + ' contra el del ' + fecha(D.ruedaAnterior)) : '';
@@ -173,11 +177,13 @@
     const porVol = P.slice().sort((a, b) => (b.operado || 0) - (a.operado || 0)), q75 = porVol.length ? (porVol[Math.floor(porVol.length * 0.25)] || {}).operado || 0 : 0;
     const nota = p => { if (p.poca) return 'Poco volumen: el precio dice poco'; const alto = (p.operado || 0) >= q75 && (p.operado || 0) > 0;
       if (alto && p.variacion >= 0.5) return 'Subió con mucho volumen'; if (alto && p.variacion <= -0.5) return 'Bajó con mucho volumen'; if (alto && Math.abs(p.variacion) < 0.1) return 'Mucho volumen, precio quieto'; return ''; };
+    // En los TAMAR, el margen que paga el bono (fijo, del día que se emitió) al lado del que le pide hoy el mercado
+    const margenCol = g === 'tamar' ? ['Margen de emisión', p => (Number.isFinite(p.margenContrato) ? nf(p.margenContrato, 2) + ' p.' : '—')] : null;
     const extraCol = g === 'fija' ? ['TEM', p => (Number.isFinite(p.tem) ? nf(p.tem * 100, 2) + '%' : '—')] : g === 'tamar' ? ['Rinde por año', p => nf(p.tea * 100, 2) + '%'] : g === 'duales' ? [est.pata === 'cer' ? 'Pata TAMAR' : 'Pata CER', p => (est.pata === 'cer' ? nf(p.tamarMargen * 100, 2) + ' p.' : nf(p.tasaCer * 100, 2) + '%')] : null;
-    $('cv-t').innerHTML = '<thead><tr><th>Bono</th><th>Vence</th><th>Precio</th><th>En el día</th><th>' + esc(ejeY().replace(/ \(.*\)$/, '')) + '</th><th>Cambio</th>' + (extraCol ? '<th>' + extraCol[0] + '</th>' : '') + '<th>Duración</th><th>Operado</th><th>Nota</th></tr></thead><tbody>' +
+    $('cv-t').innerHTML = '<thead><tr><th>Bono</th><th>Vence</th><th>Precio</th><th>En el día</th><th>' + esc(ejeY().replace(/ \(.*\)$/, '')) + '</th><th>Cambio</th>' + (margenCol ? '<th>' + margenCol[0] + '</th>' : '') + (extraCol ? '<th>' + extraCol[0] + '</th>' : '') + '<th>Duración</th><th>Operado</th><th>Nota</th></tr></thead><tbody>' +
       porVol.map(p => { const n = nota(p); return '<tr><td>' + esc(p.sym) + (p.dual ? ' <small>dual</small>' : '') + (p.cupon ? ' <small>con cupón</small>' : '') + '</td><td class="v">' + fCorta(p.vence) + '/' + p.vence.slice(2, 4) + '</td><td class="v">' + nf(p.precio, p.precio < 1000 ? 2 : 0) +
         '</td><td class="v" style="color:' + (p.variacion > 0 ? VERDE : p.variacion < 0 ? CORAL : GRIS) + '">' + (Number.isFinite(p.variacion) ? signo(p.variacion, 2) + '%' : '—') + '</td><td class="v">' + nf(p.y, 2) + unidadY() + '</td><td class="v" style="color:' + color(p) + '">' +
-        (p.dpb == null ? '—' : (p.dpb > 0 ? '+' : p.dpb < 0 ? '−' : '') + Math.abs(p.dpb) + ' pb') + '</td>' + (extraCol ? '<td class="v">' + extraCol[1](p) + '</td>' : '') + '<td class="v">' + nf(p.dur, 2) + '</td><td class="v">' + millones(p.operado || 0) + '</td><td>' + (n ? '<span class="cv-nota">' + n + '</span>' : '—') + '</td></tr>'; }).join('') + '</tbody>';
+        (p.dpb == null ? '—' : (p.dpb > 0 ? '+' : p.dpb < 0 ? '−' : '') + Math.abs(p.dpb) + ' pb') + '</td>' + (margenCol ? '<td class="v">' + margenCol[1](p) + '</td>' : '') + (extraCol ? '<td class="v">' + extraCol[1](p) + '</td>' : '') + '<td class="v">' + nf(p.dur, 2) + '</td><td class="v">' + millones(p.operado || 0) + '</td><td>' + (n ? '<span class="cv-nota">' + n + '</span>' : '—') + '</td></tr>'; }).join('') + '</tbody>';
 
     const hora = D ? new Date(D.asOf).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' }) : '';
     $('cv-fuente').innerHTML = (g === 'usd' ? 'Fuente: precios en dólar MEP de BYMA vía data912; flujos de los prospectos. ' : 'Fuente: precios de BYMA vía data912; CER, TAMAR y dólar A3500 del BCRA; condiciones de emisión de la Secretaría de Finanzas y BYMA. Cálculos propios, controlados contra la TIREA oficial de 26 licitaciones de 2026. ') +

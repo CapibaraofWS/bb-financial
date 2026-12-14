@@ -74,6 +74,8 @@
     .fb-que dt{font-family:var(--font-mono);font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-subtle);margin-bottom:0.15rem;}
     .fb-que dd{margin:0;font-size:0.88rem;color:var(--text);line-height:1.45;}
     .fb-nota{font-size:0.8rem;color:var(--text-muted);line-height:1.55;margin:0.75rem 0 0;}
+    .vb-num{display:inline-flex;align-items:center;gap:0.45rem;font-size:0.85rem;color:var(--text-muted);margin:0 0 0.8rem;}
+    .vb-num input{width:6.5rem;min-height:40px;padding:0.3rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-mono);font-size:16px;}
     .fb-pagos{list-style:none;margin:0;padding:0;}
     .fb-pagos li{font-size:0.85rem;color:var(--text-muted);line-height:1.5;padding:0.45rem 0;border-bottom:1px solid rgba(255,255,255,0.05);}
     .fb-pagos strong{color:var(--text);font-weight:600;}
@@ -252,8 +254,9 @@
 
         <div class="chart-wrap">
           <h3>Si el riesgo país se mueve</h3>
-          <p class="ch-sub">Cuánto cambiaría el precio de cada Bonar y Global si su TIR sube o baja lo mismo que el riesgo país, con el Tesoro de EE.UU. quieto. Es una cuenta, no un pronóstico.</p>
-          <div class="pa-seg" id="esc-pb" role="group" aria-label="Cuántos puntos básicos se mueve el riesgo país" style="margin:0 0 0.8rem"><button type="button" data-v="50" aria-pressed="false">±50 pb</button><button type="button" data-v="100" aria-pressed="true">±100 pb</button><button type="button" data-v="200" aria-pressed="false">±200 pb</button></div>
+          <p class="ch-sub">Cuánto cambiaría el precio de cada Bonar y Global si su TIR sube o baja lo mismo que el riesgo país, con el Tesoro de EE.UU. quieto. También podés elegir una TIR y ver cuánto valdría cada bono si rindiera eso. Es una cuenta, no un pronóstico.</p>
+          <div class="pa-seg" id="esc-pb" role="group" aria-label="Cuánto se mueve la TIR" style="margin:0 0 0.8rem"><button type="button" data-v="50" aria-pressed="false">±50 pb</button><button type="button" data-v="100" aria-pressed="true">±100 pb</button><button type="button" data-v="200" aria-pressed="false">±200 pb</button><button type="button" data-v="tir" aria-pressed="false">A una TIR elegida</button></div>
+          <label class="vb-num" id="esc-tir-campo" style="display:none">Si la TIR fuera de <input type="number" id="esc-tir" min="1" max="60" step="0.5" inputmode="decimal"> %</label>
           <div id="escenarios-block"><p class="loading-cell">Calculando…</p></div>
         </div>
 
@@ -294,6 +297,14 @@
         </div>
 
         <div class="chart-wrap">
+          <h3>¿Con qué dólar empatan los pesos?</h3>
+          <p class="ch-sub">Para el que vende dólares, compra una letra y después vuelve a dólares: el dólar MEP con el que termina con los mismos dólares que al empezar.</p>
+          <div class="chart-canvas-wrap" id="eq-caja" style="height:280px"><canvas id="eq-chart" role="img" aria-label="Dólar de equilibrio de cada letra según los meses que faltan, comparado con el dólar MEP de hoy"></canvas></div>
+          <label class="vb-num" id="eq-campo" style="margin-top:1rem;display:none">MEP al vencimiento: $ <input type="number" id="eq-dolar" min="1" step="10" inputmode="numeric"></label>
+          <div id="eq-block"><p class="loading-cell">Calculando…</p></div>
+        </div>
+
+        <div class="chart-wrap">
           <h3>Contexto macro — BCRA</h3>
           <p class="ch-sub">Últimos valores publicados por el Banco Central (Estadísticas v4).</p>
           <div id="macro-block"><p class="loading-cell">Cargando indicadores…</p></div>
@@ -302,12 +313,12 @@
         <div class="chart-wrap">
           <div style="display:flex;flex-wrap:wrap;gap:0.4rem 1rem;align-items:center;justify-content:space-between;margin-bottom:0.6rem">
             <h3 style="margin:0">Detalle</h3>
-            <label class="cv-check"><input type="checkbox" id="pesos-todo"> Ver todo (pago al vencimiento, TNA y TEA)</label>
+            <label class="cv-check"><input type="checkbox" id="pesos-todo"> Ver todo (pago al vencimiento, tasa directa, TNA y TEA)</label>
           </div>
           <div style="overflow-x:auto">
             <table class="ladder-table" id="pesos-table">
-              <thead><tr><th>Letra/Bono</th><th>Vence</th><th data-gl="dias">Días</th><th>Precio</th><th class="lt-extra" data-gl="pagoVto">Pago al vto</th><th data-gl="tem">TEM</th><th class="lt-extra" data-gl="tna">TNA</th><th class="lt-extra" data-gl="tea">TEA</th><th data-gl="operado">Operado por día</th></tr></thead>
-              <tbody><tr><td colspan="9" class="loading-cell">Cargando…</td></tr></tbody>
+              <thead><tr><th>Letra/Bono</th><th>Vence</th><th data-gl="dias">Días</th><th>Precio</th><th class="lt-extra" data-gl="pagoVto">Pago al vto</th><th class="lt-extra" data-gl="directa">Tasa directa</th><th data-gl="tem">TEM</th><th class="lt-extra" data-gl="tna">TNA</th><th class="lt-extra" data-gl="tea">TEA</th><th data-gl="operado">Operado por día</th></tr></thead>
+              <tbody><tr><td colspan="10" class="loading-cell">Cargando…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -378,8 +389,8 @@
   <script src="../js/esqueletos.js?v=2" defer></script>
   <script src="../js/bond-math.js?v=3"></script>
   <script src="../js/bonos-ar.js?v=1"></script>
-  <script src="../js/glosario.js?v=2"></script>
-  <script src="../js/curvas.js?v=2"></script>
+  <script src="../js/glosario.js?v=3"></script>
+  <script src="../js/curvas.js?v=3"></script>
   <script src="../js/ticker.js?v=7"></script>
   <script>
   (function() {
@@ -439,7 +450,7 @@
     let bonds = [], bullets = [], boprales = [], TPLS = {}, NORMAS = {}, EMISION_CANJE = '2020-09-04';
     let scatterChart = null;
     // SERIE: con qué dólar se calculan los bonos (la API manda MEP y cable). armarUSD rehace todo con la serie elegida
-    let SERIE = 'mep', PR_AR = null, armarUSD = null, cfChart = null, RUEDA_PESOS = '';
+    let SERIE = 'mep', PR_AR = null, cargaUSD = null, armarUSD = null, cfChart = null, RUEDA_PESOS = '';
     let sortKey = 'mod', sortDir = 1;
     // Flujos y estado de cada bono: js/bonos-ar.js (los mismos cálculos que usa la guía aprender-renta-fija)
     const { semis, couponRate, buildSchedule, shiftMonths, buildBulletSchedule, bopRows, buildBopSchedule, flujos, cashflowRows, dias360, pagosCompletos, estadoHoy } =
@@ -638,13 +649,30 @@
     // El precio se recalcula con todos los pagos que faltan, así que incluye la convexidad.
     function renderEscenarios() {
       const el = document.getElementById('escenarios-block'); if (!el) return;
-      const pb = +((document.querySelector('#esc-pb [aria-pressed="true"]') || {}).dataset?.v || 100), dy = pb / 1e4;
+      const modo = (document.querySelector('#esc-pb [aria-pressed="true"]') || {}).dataset?.v || '100';
+      document.getElementById('esc-tir-campo').style.display = modo === 'tir' ? '' : 'none';
+      if (modo === 'tir') return renderTirElegida(el);
+      const pb = +modo, dy = pb / 1e4;
       const lista = bonds.filter(b => b.kind === 'canje' && b.price > 0 && isFinite(b.ytm) && b.ytm > dy && isFinite(b.mod)).sort((a, z) => a.mod - z.mod);
       if (!lista.length) { el.innerHTML = '<p class="loading-cell">Sin precios por ahora.</p>'; return; }
       const celda = (p, ref) => `<span>US$${fmt(p)} <strong style="color:${p >= ref ? '#4ade9a' : '#ff6b6b'};white-space:nowrap">${p >= ref ? '+' : ''}${fmt((p / ref - 1) * 100, 1)}%</strong></span>`;
       el.innerHTML = `<div style="overflow-x:auto"><table class="ladder-table"><thead><tr><th style="text-align:left">Bono</th><th>Precio hoy</th><th>TIR hoy</th><th>Si baja ${pb} pb</th><th>Si sube ${pb} pb</th></tr></thead><tbody>` +
         lista.map(b => { const sch = flujos(b); return `<tr onclick="window.__showBond('${b.sym}')"><td class="lt-sym">${b.sym}</td><td>US$${fmt(b.price)}</td><td>${tasaPct(b.ytm)}</td><td>${celda(precioA(sch, b.ytm - dy), b.price)}</td><td>${celda(precioA(sch, b.ytm + dy), b.price)}</td></tr>`; }).join('') +
         `</tbody></table></div><p style="font-size:0.74rem;color:var(--text-subtle);margin:0.5rem 0 0;line-height:1.55">Supone que la TIR de cada bono se mueve exactamente lo mismo que el riesgo país y que el rendimiento del Tesoro de EE.UU. no cambia; en la práctica los bonos no se mueven todos igual. El precio sale de descontar de nuevo todos los pagos que faltan, por eso una baja sube el precio un poco más de lo que una suba igual lo baja (convexidad). Tocá un bono para ver su ficha.</p>`;
+      plegar('escenarios-block', 3);
+    }
+
+    // El mismo cálculo, pero llevando todos los bonos a una misma TIR
+    function renderTirElegida(el) {
+      const lista = bonds.filter(b => b.kind === 'canje' && b.price > 0 && isFinite(b.ytm) && isFinite(b.mod)).sort((a, z) => a.mod - z.mod);
+      if (!lista.length) { el.innerHTML = '<p class="loading-cell">Sin precios por ahora.</p>'; return; }
+      const campo = document.getElementById('esc-tir');
+      if (!campo.value) { const t = lista.map(b => b.ytm).sort((a, z) => a - z); campo.value = Math.round(t[Math.floor(t.length / 2)] * 100); }   // arranca en la TIR del medio de la lista
+      const y = parseFloat(campo.value) / 100;
+      if (!(y > 0 && y <= 0.6)) { el.innerHTML = '<p class="loading-cell">Poné una TIR entre 1% y 60%.</p>'; return; }
+      el.innerHTML = `<div style="overflow-x:auto"><table class="ladder-table"><thead><tr><th style="text-align:left">Bono</th><th>TIR hoy</th><th>Precio hoy</th><th>Precio si rinde ${fmt(y * 100, Number.isInteger(+campo.value) ? 0 : 1)}%</th><th>Cambio</th></tr></thead><tbody>` +
+        lista.map(b => { const p = precioA(flujos(b), y), c = p / b.price - 1; return `<tr onclick="window.__showBond('${b.sym}')"><td class="lt-sym">${b.sym}</td><td>${tasaPct(b.ytm)}</td><td>US$${fmt(b.price)}</td><td>US$${fmt(p)}</td><td style="color:${c >= 0 ? '#4ade9a' : '#ff6b6b'}">${c >= 0 ? '+' : ''}${fmt(c * 100, 1)}%</td></tr>`; }).join('') +
+        `</tbody></table></div><p style="font-size:0.74rem;color:var(--text-subtle);margin:0.5rem 0 0;line-height:1.55">Es el precio con el que cada bono rendiría esa TIR hoy mismo, descontando todos los pagos que faltan. Los de mayor duration son los que más cambian. La TIR la elegís vos: no quiere decir que los bonos vayan a llegar ahí. Tocá un bono para ver su ficha.</p>`;
       plegar('escenarios-block', 3);
     }
 
@@ -1040,7 +1068,8 @@
       if (!list.length) {
         pesosLoaded = false; // permite reintentar al volver a entrar en la solapa
         sub.textContent = 'No se pudieron cargar las tasas en pesos. Probá de nuevo en unos minutos.';
-        document.querySelector('#pesos-table tbody').innerHTML = '<tr><td colspan="9" class="loading-cell">Sin datos por ahora.</td></tr>';
+        document.querySelector('#pesos-table tbody').innerHTML = '<tr><td colspan="10" class="loading-cell">Sin datos por ahora.</td></tr>';
+        document.getElementById('eq-caja').style.display = 'none'; document.getElementById('eq-block').innerHTML = '<p class="loading-cell">Sin datos para calcular el dólar de equilibrio.</p>';
         document.getElementById('be-block').innerHTML = '<p class="loading-cell">Sin datos para calcular la tasa real.</p>';
         document.getElementById('macro-block').innerHTML = '<p class="loading-cell">Sin datos del BCRA en este momento.</p>';
         return;
@@ -1164,10 +1193,59 @@
         <td>${b.dtm}</td>
         <td>$${fmt(b.price, 2)}${data.vivo && b.precio === 'cierre' ? '<span title="Sin precio de esta rueda: es el cierre anterior" style="color:var(--text-subtle)">*</span>' : ''}</td>
         <td class="lt-extra">$${fmt(b.vpv, 2)}</td>
+        <td class="lt-extra">${pct(b.vpv / b.price - 1, 2)}</td>
         <td class="lt-ytm" title="TNA ${pct(b.tna)} · TEA ${pct(b.tir)}">${pct(b.tem, 2)}</td>
         <td class="lt-extra">${pct(b.tna)}</td>
         <td class="lt-extra">${pct(b.tir)}</td>
         <td>${b.volumen > 0 ? '$' + M(b.volumen) + ' M' : '—'}</td></tr>`).join('');
+
+      cargaUSD.then(() => renderEquilibrio(list));
+    }
+
+    // ===== Dólar de equilibrio: dólar MEP de hoy × (pago al vencimiento / precio) =====
+    // Con ese dólar al vencimiento, vender dólares, comprar la letra y volver a dólares deja los mismos dólares.
+    let eqChart = null;
+    function renderEquilibrio(list) {
+      const caja = document.getElementById('eq-caja'), el = document.getElementById('eq-block'), campo = document.getElementById('eq-dolar');
+      const ref = ['AL30', 'GD30'].map(s => (PR_AR?.bonds || []).find(b => b.sym === s)).find(b => b && b.price > 0 && b.ars > 0);
+      caja.style.display = ref ? '' : 'none';
+      document.getElementById('eq-campo').style.display = ref ? '' : 'none';
+      if (!ref) { el.innerHTML = '<p class="loading-cell">Ahora no hay precio del dólar MEP para hacer la cuenta.</p>'; return; }
+      const mep = ref.ars / ref.price, L = list.filter(b => b.price > 0 && b.vpv > 0).map(b => ({ ...b, eq: mep * b.vpv / b.price })).sort((a, z) => a.dtm - z.dtm);
+      if (!L.length) { el.innerHTML = '<p class="loading-cell">Sin datos por ahora.</p>'; caja.style.display = 'none'; return; }
+      const xs = L.map(b => b.dtm / 30.4);
+      if (eqChart) eqChart.destroy();
+      eqChart = new Chart(document.getElementById('eq-chart').getContext('2d'), {
+        type: 'scatter',
+        data: { datasets: [
+          { label: 'Dólar de equilibrio', data: L.map((b, i) => ({ x: xs[i], y: b.eq, sym: b.sym, poca: b.pocaLiquidez })), showLine: true, borderColor: '#4ade9a', pointBackgroundColor: L.map(b => (b.pocaLiquidez ? '#11141a' : '#4ade9a')), pointRadius: 5, pointHoverRadius: 7, pointBorderWidth: 2, tension: 0.2 },
+          { label: 'MEP de hoy', data: [{ x: 0, y: mep }, { x: xs.at(-1), y: mep }], showLine: true, borderColor: '#e8c97a', backgroundColor: '#e8c97a', borderDash: [6, 4], borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 0 },
+        ] },
+        options: {
+          maintainAspectRatio: false, layout: { padding: { right: padRight(), top: 14 } },
+          plugins: { legend: { labels: { color: '#9aa5b8', usePointStyle: true, pointStyle: 'line', font: { size: 11 } } },
+            tooltip: { filter: c => c.datasetIndex === 0, callbacks: { label: c => `${c.raw.sym}: $${fmt(c.raw.y, 0)} (${fmt((c.raw.y / mep - 1) * 100, 1)}% más que hoy) en ${fmt(c.raw.x, 1)} meses${c.raw.poca ? ' · poca liquidez' : ''}` } } },
+          scales: {
+            x: { min: 0, title: { display: true, text: 'Meses al vencimiento', color: '#7a8599', font: { family: 'DM Mono', size: 11 } }, ticks: { color: '#7a8599', font: { family: 'DM Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { title: { display: true, text: 'Pesos por dólar MEP', color: '#7a8599', font: { family: 'DM Mono', size: 11 } }, ticks: { color: '#7a8599', font: { family: 'DM Mono', size: 10 }, callback: v => '$' + fmt(v, 0) }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          },
+        },
+        plugins: [{ id: 'eqLbl', afterDatasetsDraw(ch) { const c = ch.ctx; c.save(); c.font = '9px DM Mono'; c.fillStyle = '#e8edf5'; let fin = -99;
+          ch.getDatasetMeta(0).data.forEach((pt, i) => { const s = L[i].sym, w = c.measureText(s).width, x = Math.max(pt.x - w - 4, ch.chartArea.left + 2); if (x < fin + 4) return; fin = x + w; c.fillText(s, x, pt.y - 8); }); c.restore(); } }],
+      });
+      // El dólar de ejemplo arranca en el equilibrio de la letra del medio: con unas queda arriba y con otras, abajo
+      if (!campo.value) campo.value = Math.round(L[Math.floor(L.length / 2)].eq / 10) * 10;
+      const tabla = () => {
+        const d = parseFloat(campo.value), ok = d > 0;
+        el.innerHTML = `<div style="overflow-x:auto"><table class="ladder-table"><thead><tr><th>Letra/Bono</th><th>Vence</th><th data-gl="equilibrio">Dólar de equilibrio</th><th>Contra el MEP de hoy</th><th>${ok ? 'Con el MEP a $' + fmt(d, 0) : 'Con otro dólar'}</th></tr></thead><tbody>` +
+          L.map(b => { const r = ok ? b.eq / d - 1 : null; return `<tr style="cursor:default"><td class="lt-sym">${b.sym}${b.pocaLiquidez ? ' <span class="lt-poca">poca liquidez</span>' : ''}</td><td>${fechaAR(b.vencimiento)}</td><td>$${fmt(b.eq, 0)}</td><td>+${fmt((b.eq / mep - 1) * 100, 1)}%</td><td style="color:${r == null ? 'var(--text-subtle)' : r >= 0 ? '#4ade9a' : '#ff6b6b'}">${r == null ? '—' : (r >= 0 ? '+' : '−') + fmt(Math.abs(r) * 100, 1) + '% en dólares'}</td></tr>`; }).join('') +
+          `</tbody></table></div><p class="fb-nota">${(() => { const u = L.at(-1); return `Ejemplo con la más larga, ${u.sym}: hoy el MEP vale $${fmt(mep, 0)}. Si al vencimiento vale $${fmt(u.eq, 0)}, volvés a los mismos dólares. Si vale menos, te quedan más dólares que al empezar; si vale más, te quedan menos, aunque hayas cobrado todos los intereses.`; })()}</p>
+          <p class="fb-nota" style="font-size:0.74rem;color:var(--text-subtle)"><code>dólar de equilibrio = MEP de hoy × (pago al vencimiento / precio)</code>. El MEP sale del ${ref.sym}: su precio en pesos dividido por su precio en dólares. La cuenta vale si tenés la letra hasta el vencimiento y no incluye comisiones ni impuestos, que bajan el resultado. No es un pronóstico del dólar ni una recomendación.</p>`;
+        if (window.BBGlosario) window.BBGlosario.marcar(el);
+        plegar('eq-block', 4);
+      };
+      campo.oninput = tabla;
+      tabla();
     }
 
     // Tabs
@@ -1197,6 +1275,7 @@
       document.querySelectorAll('#esc-pb button').forEach(x => x.setAttribute('aria-pressed', String(x === bt)));
       renderEscenarios();
     }));
+    document.getElementById('esc-tir').addEventListener('input', renderEscenarios);
     document.querySelectorAll('#pesos-tasa button').forEach(bt => bt.addEventListener('click', () => {
       document.querySelectorAll('#pesos-tasa button').forEach(x => x.setAttribute('aria-pressed', String(x === bt)));
       if (dibujarPesos) dibujarPesos(bt.dataset.v);
@@ -1217,7 +1296,7 @@
       const k=th.dataset.sort; if(k===sortKey) sortDir*=-1; else { sortKey=k; sortDir=1; } renderLadder();
     }));
 
-    load();
+    cargaUSD = load();
 
     // Enlace directo a una pestaña (por ejemplo, #pesos)
     const h = location.hash.slice(1);

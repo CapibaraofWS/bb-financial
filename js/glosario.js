@@ -32,6 +32,8 @@
     tea: { t: 'TEA', que: 'Tasa efectiva anual: lo que rinde en un año si se reinvierte a la misma tasa.', como: '(pago / precio)^(365 / días) − 1.', ej: 'La misma letra: 21,1%.' },
     dias: { t: 'Días', que: 'Días hasta el vencimiento.', como: 'Se cuentan desde la liquidación, el día hábil siguiente a la operación.', ej: 'Si se opera el viernes, se cuenta desde el lunes.' },
     pagoVto: { t: 'Pago al vencimiento', que: 'Lo que paga la letra al final, cada 100 VN.', como: 'Sale de las condiciones de emisión: 100 más los intereses capitalizados.', ej: 'Una BONCAP que paga 125,40 cada 100 VN.' },
+    directa: { t: 'Tasa directa', que: 'Lo que rinde la letra de hoy al vencimiento, sin llevarlo a un mes ni a un año.', como: 'pago / precio − 1.', ej: 'Cuesta 100 y paga 110: 10%, sea en dos meses o en un año. Por eso solo sirve para comparar letras del mismo plazo.' },
+    equilibrio: { t: 'Dólar de equilibrio', que: 'El dólar MEP al vencimiento con el que pasar a pesos y volver deja los mismos dólares.', como: 'MEP de hoy × (pago al vencimiento / precio).', ej: 'Con el MEP a $1.000 y una letra que cuesta 100 y paga 110, el equilibrio es $1.100. Si el MEP termina en $1.150, quedan menos dólares que al empezar.' },
     operado: { t: 'Operado por día', que: 'Cuánta plata se negocia por día en ese instrumento.', como: 'Mediana de los últimos días hábiles.', ej: 'Si opera poco, su precio puede no ser representativo.' },
     // --- CER y dólar linked
     real: { t: 'Tasa real', que: 'Lo que rinde por año por encima de la inflación.', como: 'El bono paga 100 ajustado por CER; la tasa sale del precio de hoy contra ese pago.', ej: '+5% real con 30% de inflación: cerca de 36,5% en pesos.' },

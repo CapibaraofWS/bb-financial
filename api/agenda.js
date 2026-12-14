@@ -820,7 +820,9 @@ async function getArMercado() {
 const CON_CUPON = {
   TX28: { g: 'cer', emision: '2020-09-04', vence: '2028-11-09', pagos: () => K.pagosSemestrales({ fechas: K.semestrales(9, 5, 11, 2021, '2028-11-09'), tasa: 0.0225, cuotas: 10, amortDesde: '2024-05-09' }) },
   TX31: { g: 'cer', emision: '2022-05-31', vence: '2031-11-30', pagos: () => K.pagosSemestrales({ fechas: K.semestrales(30, 5, 11, 2022, '2031-11-30').filter(f => f >= '2022-11-30'), tasa: 0.025, cuotas: 10, amortDesde: '2027-05-30' }) },
-  TY30P: { g: 'fija', emision: '2025-06-04', vence: '2030-05-30', pagos: () => K.semestrales(30, 5, 11, 2025, '2030-05-30').filter(f => f >= '2025-11-30').map(f => ({ fecha: f, amort: f === '2030-05-30' ? 100 : 0, interes: 14.75 })) },
+  TY30P: { g: 'fija', emision: '2025-06-04', vence: '2030-05-30', pagos: () => K.semestrales(30, 5, 11, 2025, '2030-05-30').filter(f => f >= '2025-11-30').map(f => ({ fecha: f, amort: f === '2030-05-30' ? 100 : 0, interes: 14.75 })),
+    // El tenedor puede pedir el capital antes, una sola vez: se ejerce el 27/5/2027 y se cobra con el cuarto cupón (condiciones de emisión, Secretaría de Finanzas)
+    opcion: { ejercicio: '2027-05-27', cobro: '2027-05-30' } },
 };
 // Margen sobre TAMAR fijado en la licitación de emisión (resultados de la Secretaría de Finanzas). El del TMF27 (licitación
 // del 11/2/2026, sin aviso encontrado) se despejó de las reaperturas del 15/4 y del 11/9, que dan 6,516 y 6,531.
@@ -867,14 +869,16 @@ async function getCurvas() {
   // ---- Tasa fija: LECAP y BONCAP de la curva en pesos, y el Bonte 2030
   for (const b of pesos.bonds || []) {
     const q = px[b.sym] || { p: b.price, pct: b.pct || 0, vol: b.volumen || 0 };
-    agregar('fija', b.sym, b.vencimiento, q, (p, l) => { const d = K.dias(l, b.vencimiento), t = K.tirUnica(b.vpv, p, d); return t == null ? null : { tasa: t, dur: d / 365 / (1 + t), tem: Math.pow(b.vpv / p, 30 / d) - 1, tna: (b.vpv / p - 1) * 365 / d }; },
+    agregar('fija', b.sym, b.vencimiento, q, (p, l) => { const d = K.dias(l, b.vencimiento), t = K.tirUnica(b.vpv, p, d); return t == null ? null : { tasa: t, dur: d / 365 / (1 + t), tem: Math.pow(b.vpv / p, 30.4 / d) - 1, tna: (b.vpv / p - 1) * 365 / d }; },
       { poca: !!b.pocaLiquidez, liquidez: b.volumen ?? q.vol });
   }
   // ---- Con cupón (TX28, TX31 y TY30P): TIR de los flujos del prospecto; los CER, en términos reales
   for (const [sym, c] of Object.entries(CON_CUPON)) {
     const q = px[sym]; if (!q) continue;
     const pagos = c.pagos(), base = c.g === 'cer' ? K.valorEn(CER, fC, cal.atras(c.emision, 10)) : 1;
-    agregar(c.g, sym, c.vence, q, (p, l, k) => { const coef = c.g === 'cer' ? cer[k ? 'ant' : 'hoy'] / base : 1, r = K.tirFlujos(p / coef, l, pagos); return r && { tasa: r.tir, dur: r.modificada }; }, { cupon: true });
+    agregar(c.g, sym, c.vence, q, (p, l, k) => { const coef = c.g === 'cer' ? cer[k ? 'ant' : 'hoy'] / base : 1, r = K.tirFlujos(p / coef, l, pagos); if (!r) return null;
+      const o = c.opcion && l < c.opcion.ejercicio ? K.tirFlujos(p / coef, l, pagos.filter(f => f.fecha <= c.opcion.cobro).map(f => (f.fecha === c.opcion.cobro ? { ...f, amort: 100 } : f))) : null;
+      return { tasa: r.tir, dur: r.modificada, ...(o ? { tasaOpcion: o.tir } : {}) }; }, { cupon: true, ...(c.opcion && liq < c.opcion.ejercicio ? { opcion: c.opcion.ejercicio } : {}) });
   }
   // ---- CER cero cupón (tabla verificada BONOS_CER; uno nuevo entra con la ficha de BYMA)
   for (const sym of Object.keys(px).filter(s => RE_CER.test(s))) {

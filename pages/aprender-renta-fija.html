@@ -39,7 +39,8 @@
   {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
     {"@type":"Question","name":"¿Qué es la TIR de un bono?","acceptedAnswer":{"@type":"Answer","text":"Es la tasa que iguala el precio que se paga hoy con el valor presente de todos los pagos futuros del bono, cupones y amortizaciones. Es el rendimiento anual que se obtiene si el bono se mantiene hasta el vencimiento, se cobra todo lo prometido y lo cobrado se reinvierte a esa misma tasa."}},
     {"@type":"Question","name":"¿Qué diferencia hay entre un Bonar y un Global?","acceptedAnswer":{"@type":"Answer","text":"Tienen el mismo emisor, el Estado argentino, y una jurisdicción distinta. Los Bonares (AL) se rigen por ley argentina y los Globales (GD) por ley de Nueva York. Como el país puede cambiar su propia ley y no la de Nueva York, el mercado suele pedirles más rendimiento a los Bonares."}},
-    {"@type":"Question","name":"¿Cuándo pagan los Bonares y Globales?","acceptedAnswer":{"@type":"Answer","text":"Los bonos del canje de 2020 pagan dos veces por año, el 9 de enero y el 9 de julio. Si esa fecha cae en un día no hábil, el pago pasa al día hábil siguiente."}}
+    {"@type":"Question","name":"¿Cuándo pagan los Bonares y Globales?","acceptedAnswer":{"@type":"Answer","text":"Los bonos del canje de 2020 pagan dos veces por año, el 9 de enero y el 9 de julio. Si esa fecha cae en un día no hábil, el pago pasa al día hábil siguiente."}},
+    {"@type":"Question","name":"¿Qué es el dólar de equilibrio o breakeven de una LECAP?","acceptedAnswer":{"@type":"Answer","text":"Es el precio del dólar al vencimiento con el que vender dólares, comprar la letra y volver a dólares deja los mismos dólares que al empezar. Se calcula como el dólar de hoy por el pago al vencimiento dividido por el precio de la letra. Si el dólar termina más arriba, se pierde en dólares aunque se hayan cobrado todos los intereses."}}
   ]}
   </script>
   <script type="application/ld+json">
@@ -98,6 +99,8 @@
     .ap-tabla th { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-subtle); font-weight: 400; text-align: right; padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--border); }
     .ap-tabla td { font-family: var(--font-mono); text-align: right; padding: 0.45rem 0.55rem; border-bottom: 1px solid rgba(255,255,255,0.05); white-space: nowrap; }
     .ap-tabla th:first-child, .ap-tabla td:first-child { text-align: left; }
+    .ap-informe th, .ap-informe td { text-align: left; }
+    .ap-informe td { font-family: var(--font-body); white-space: normal; vertical-align: top; line-height: 1.5; min-width: 10rem; }
     @media (max-width: 560px) { .ap-tabla { font-size: 0.76rem; } .ap-tabla th, .ap-tabla td { padding: 0.4rem 0.35rem; } }
     .ap-rango { width: 100%; accent-color: var(--accent); min-height: 36px; }
     .ap-sim { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; margin: 0.4rem 0 0.8rem; }
@@ -164,6 +167,7 @@
           <li><a href="#nivel-2">2 · Riesgo de tasa</a></li>
           <li><a href="#nivel-3">3 · Los bonos argentinos</a></li>
           <li><a href="#nivel-4">4 · Comparar y leer el mercado</a></li>
+          <li><a href="#informe">Cómo leer un informe</a></li>
           <li><a href="#practica" class="ap-pr">Ponelo en práctica: AL30</a></li>
           <li><a href="#caso-usa" class="ap-pr">Caso EE.UU.: nota a 10 años</a></li>
           <li><a href="#antes-de-decidir" class="ap-pr">Antes de decidir</a></li>
@@ -326,7 +330,8 @@
             <div class="acc-body">
               <p><strong>Qué es:</strong> la TIR de los bonos de un mismo emisor según su plazo o su duration. Lo habitual es que suba con el plazo: más tiempo, más incertidumbre.</p>
               <p>Cuando el mercado duda de que el emisor pague en los próximos años, la curva se aplana o se invierte: los bonos cortos rinden igual o más que los largos. En la Argentina pasó varias veces; cuando el riesgo baja, la curva tiende a ir hacia la forma habitual.</p>
-              <p>La ves en vivo, con una línea por ley, en el <a href="visor-bonos-ar#curva">visor de bonos en dólares</a>.</p>
+              <p>En pesos la lectura es parecida, pero pesa más lo que se espera de la inflación y de la tasa: si las letras largas rinden menos por mes que las cortas, el mercado está descontando que bajen; si rinden más, pide un extra por esperar.</p>
+              <p>La ves en vivo, con una línea por ley, en el <a href="visor-bonos-ar#curva">visor de bonos en dólares</a>, y en pesos en la <a href="visor-bonos-ar#pesos">solapa de pesos</a>.</p>
               <span class="cite">Dumrauf, Análisis cuantitativo de bonos, caps. 15 y 16.</span>
             </div>
           </details>
@@ -375,6 +380,8 @@
             <div class="acc-body">
               <p>Son bonos <strong>cero cupón capitalizables</strong>: no pagan nada en el camino y devuelven un único monto al vencimiento, fijado desde la emisión. Lo que rinden sale de comparar ese pago con el precio de hoy.</p>
               <p><code>TEM = (pago / precio)^(30,4 / días) − 1</code> · <code>TNA = (pago / precio − 1) × 365 / días</code> · <code>TEA = (pago / precio)^(365 / días) − 1</code>. La TEM es la que más se usa para comparar letras. Las ves en el <a href="visor-bonos-ar#pesos">visor, solapa de pesos</a>.</p>
+              <p>La <strong>tasa directa</strong> es la cuenta más simple: <code>pago / precio − 1</code>. Dice cuánto rinde la letra de hoy al vencimiento, sin llevarlo a un mes ni a un año. Una letra que cuesta 100 y paga 110 tiene 10% de tasa directa, sea en dos meses o en un año: sirve para saber cuánto cobrás, no para comparar letras de distinto plazo.</p>
+              <p><strong>¿Por qué dos informes muestran una TEM distinta para la misma letra?</strong> Porque algunos cuentan el mes como la doceava parte de 365 días (30,4) y otros como 30 días justos. Con esa letra y 182 días, la primera da 1,60% y la segunda 1,58%. Ninguna está mal, pero hay que comparar siempre con la misma cuenta. Acá usamos 30,4, que da lo mismo que pasar a mensual la tasa efectiva anual de las licitaciones del Tesoro.</p>
             </div>
           </details>
 
@@ -395,9 +402,42 @@
                 <li><strong>TAMAR:</strong> pagan una tasa variable, la TAMAR (el promedio que pagan los bancos privados por plazos fijos de más de mil millones de pesos), más un margen fijo.</li>
                 <li><strong>Duales:</strong> pagan lo que más rinda entre dos opciones, por ejemplo CER o TAMAR.</li>
               </ul>
-              <p>Los ves comparados en el <a href="visor-bonos-ar#curvas">visor, solapa de curvas</a>.</p>
+              <p><strong>Margen de emisión y margen de mercado.</strong> El margen de un bono TAMAR queda fijo el día que se emite y es el que se cobra. Después el precio se mueve: si el mercado pide menos margen que ese, el bono sube y se paga más caro que su capital más los intereses acumulados; si pide más, baja. Es la misma relación que hay entre el cupón y la TIR de un bono a tasa fija.</p>
+              <p>Los ves comparados, con los dos márgenes, en el <a href="visor-bonos-ar#curvas">visor, solapa de curvas</a>.</p>
+              <span class="cite">Fabozzi, Bond Markets, Analysis and Strategies, 8.ª ed., cap. 3 (margen de los bonos a tasa variable).</span>
             </div>
           </details>
+
+          <details class="acc-item">
+            <summary>Bonos que se pueden cobrar o cancelar antes (put y call)</summary>
+            <div class="acc-body">
+              <p>Algunos bonos traen una opción para terminar antes del vencimiento. Lo importante es <strong>de quién es la opción</strong>:</p>
+              <ul>
+              <li><strong>Del emisor (call o rescate anticipado):</strong> puede devolver la plata antes. Lo suele hacer si las tasas bajaron, porque le sale más barato tomar deuda nueva. Para el que tiene el bono es un riesgo: cobra justo cuando reinvertir rinde menos. Es común en los bonos de empresas.</li>
+              <li><strong>Del tenedor (put):</strong> puede pedir que le devuelvan el capital antes, en una fecha fijada. Es una protección: si las tasas subieron, cobra y reinvierte a la tasa nueva.</li>
+              </ul>
+              <p>Por eso estos bonos tienen <strong>dos rendimientos</strong>: hasta el vencimiento y hasta la fecha de la opción (<em>yield to call</em> o <em>yield to put</em>). Se calculan igual que la TIR, pero cortando los pagos en esa fecha.</p>
+              <p><strong>Ejemplo:</strong> el Bonte 2030 (TY30P) vence el 30/05/2030 y paga 14,75% por semestre. Sus condiciones dejan que el tenedor, por única vez, pida el capital el 27/05/2027 y lo cobre junto con el cuarto cupón. Hasta esa fecha hay que mirar los dos números: están en el <a href="visor-bonos-ar#curvas">visor, solapa de curvas, tasa fija</a>.</p>
+              <span class="cite">Fabozzi, Bond Markets, Analysis and Strategies, 8.ª ed., cap. 3; Dumrauf, Análisis cuantitativo de bonos, cap. 14. Condiciones del Bonte 2030: <a href="https://www.argentina.gob.ar/noticias/llamado-licitacion-para-inversores-internacionales-del-bono-del-tesoro-nacional-en-pesos" target="_blank" rel="noopener">Secretaría de Finanzas</a>.</span>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Provincias y empresas: bonos provinciales y obligaciones negociables</summary>
+            <div class="acc-body">
+              <p>El Tesoro no es el único que toma deuda. También emiten las <strong>provincias y municipios</strong> (bonos subsoberanos) y las <strong>empresas</strong> (obligaciones negociables, u ON). Las cuentas son las mismas; lo que cambia es quién paga. Antes de mirar la TIR, un analista revisa:</p>
+              <ul>
+              <li><strong>Quién paga y con qué.</strong> Una provincia paga con sus impuestos y la coparticipación, a veces con una garantía (por ejemplo, regalías). Una empresa, con lo que gana: por eso se miran su deuda y sus resultados.</li>
+              <li><strong>En qué dólares paga.</strong> Hay ON que pagan en dólares en la Argentina (MEP) y otras en el exterior (cable). Y las dólar linked pagan en pesos.</li>
+              <li><strong>La ley:</strong> argentina o extranjera, igual que con los Bonares y los Globales.</li>
+              <li><strong>La lámina mínima:</strong> el monto más chico que se puede comprar. Los bonos del Tesoro se negocian desde 1 nominal; algunas ON arrancan en 1.000 o más.</li>
+              <li><strong>Si se puede cancelar antes</strong> (call) y a qué precio.</li>
+              <li><strong>Cuánto opera.</strong> Muchas tienen poco volumen: el precio que se ve puede ser de hace días.</li>
+              </ul>
+              <p>Esas condiciones están en el prospecto de cada emisión, que se publica en la <a href="https://www.argentina.gob.ar/cnv" target="_blank" rel="noopener">CNV</a>. El visor de este sitio cubre los bonos del Tesoro y del Banco Central, no los de provincias ni empresas.</p>
+            </div>
+          </details>
+
 
           <div class="ap-quiz">
             <h3>¿Te quedó?</h3>
@@ -440,6 +480,17 @@
           </details>
 
           <details class="acc-item">
+            <summary>Dólar de equilibrio y carry trade</summary>
+            <div class="acc-body">
+              <p><strong>Carry trade</strong> es vender dólares, poner esos pesos a una tasa en pesos y después volver a comprar dólares. Sale bien si la tasa le gana a la suba del dólar, y mal si el dólar sube más.</p>
+              <p><strong>El dólar de equilibrio</strong> (en inglés, <em>breakeven</em>) es el precio del dólar al vencimiento con el que no ganás ni perdés: <code>dólar de hoy × (pago / precio)</code>.</p>
+              <p><strong>Ejemplo:</strong> con el dólar a $1.000, 100 dólares son $100.000. Una letra cuesta 100 y paga 110 en seis meses: al final tenés $110.000. Si el dólar vale $1.100, volvés a los 100 dólares. Si vale $1.050, te quedan 104,76. Si vale $1.200, te quedan 91,67: cobraste todos los intereses y aun así perdiste en dólares.</p>
+              <p><strong>Qué mirar:</strong> la tasa en pesos la sabés de antemano, pero el dólar no, y puede saltar de un día para el otro. Comparalo con cuánto podría moverse en ese plazo, sumá las comisiones de comprar y vender dos veces, y pensá en qué moneda vas a necesitar la plata.</p>
+              <p>No es lo mismo que el dólar implícito: aquel compara dos bonos en pesos con el dólar oficial; este compara quedarse en dólares MEP con pasarse a pesos. Está calculado para cada letra en el <a href="visor-bonos-ar#pesos">visor, solapa de pesos</a>.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
             <summary>Cuándo la TIR deja de servir</summary>
             <div class="acc-body">
               <p>La TIR se calcula con los pagos del prospecto. Si el mercado cree probable que el emisor no pague, esos pagos quizás no se cobren, y la TIR pasa a ser un número que no se va a cumplir. Dumrauf la llama "ficticia" en ese caso.</p>
@@ -451,11 +502,39 @@
           <div class="ap-quiz">
             <h3>¿Te quedó?</h3>
             <details><summary>El GD30 rinde 12% y el Tesoro de EE.UU. con la misma duration, 4%. ¿Cuál es el spread?</summary><p>800 pb (8 puntos).</p></details>
+            <details><summary>Con el dólar a $1.000 comprás una letra que cuesta 100 y paga 108. Al vencimiento el dólar vale $1.120. ¿Cómo te fue en dólares?</summary><p>Perdiste cerca de 3,6%. El equilibrio era $1.080 y el dólar terminó más arriba: 1.080 / 1.120 − 1 = −3,6%.</p></details>
             <details><summary>Un bono rinde 40% en dólares. ¿Qué te dice eso?</summary><p>Que el mercado duda bastante de que pague todo lo prometido. No es una ganancia asegurada.</p></details>
           </div>
         </section>
 
         <!-- ===================== PRÁCTICA ===================== -->
+        <h2 class="ap-parte" id="informe">Cómo leer un informe diario de renta fija</h2>
+        <div class="ap-paso">
+          <p>Los equipos de análisis de los bancos y los agentes de bolsa mandan todos los días un informe lleno de tablas. Casi todos miran lo mismo. Esto es lo que suelen traer, qué pregunta responde cada parte y dónde verlo en este sitio con los precios del día.</p>
+          <div style="overflow-x:auto"><table class="ap-tabla ap-informe">
+            <thead><tr><th>Qué trae</th><th>Qué pregunta responde</th><th>Dónde verlo acá</th></tr></thead>
+            <tbody>
+              <tr><td>Bonos en dólares: precio, TIR, paridad y duration</td><td>¿Cuánto rinde cada uno y cuánto se mueve si cambia la tasa?</td><td><a href="visor-bonos-ar#curva">Bonos en dólares</a></td></tr>
+              <tr><td>Curva por ley y spread entre Bonar y Global</td><td>¿Cuánto más se pide por la ley argentina?</td><td><a href="visor-bonos-ar#curva">Cuánto pide el mercado de más</a></td></tr>
+              <tr><td>Precio de cada bono a una "TIR objetivo"</td><td>¿Cuánto cambiaría el precio si rindiera tal tasa?</td><td><a href="visor-bonos-ar#curva">Si el riesgo país se mueve</a></td></tr>
+              <tr><td>Letras en pesos: TEM, TNA, TEA y tasa directa</td><td>¿Cuánto rinden los pesos a cada plazo?</td><td><a href="visor-bonos-ar#pesos">Pesos</a></td></tr>
+              <tr><td>Dólar de equilibrio o <em>breakeven</em></td><td>¿Hasta cuánto puede subir el dólar sin que la letra pierda contra él?</td><td><a href="visor-bonos-ar#pesos">¿Con qué dólar empatan los pesos?</a></td></tr>
+              <tr><td>Bonos CER e inflación implícita</td><td>¿Cuánto se gana por encima de la inflación y qué inflación hay en los precios?</td><td><a href="visor-bonos-ar#cer">CER</a></td></tr>
+              <tr><td>TAMAR y duales, con su margen</td><td>¿Cuánto se paga por encima de la tasa de los plazos fijos grandes?</td><td><a href="visor-bonos-ar#curvas">Curvas</a></td></tr>
+              <tr><td>Provinciales y obligaciones negociables</td><td>¿Cuánto más rinde prestarle a una provincia o a una empresa?</td><td>No las seguimos: mirá el prospecto de cada una</td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>Si dos informes dan números distintos, no siempre hay un error.</strong> Fijate en esto:</p>
+          <ul class="ap-check">
+            <li><strong>De cuándo es el precio.</strong> El cierre de ayer, el de las 11 y el de las 17 dan tasas distintas. En las letras cortas, unos centavos mueven mucho la tasa.</li>
+            <li><strong>Desde qué día cuentan.</strong> Hoy o el día hábil siguiente, que es cuando se liquida la operación.</li>
+            <li><strong>Cómo cuentan el mes y el año.</strong> 365 o 360 días, 30,4 o 30 por mes.</li>
+            <li><strong>Qué suponen.</strong> En TAMAR y CER hay que suponer cómo sigue la tasa o la inflación, y cada uno elige su supuesto.</li>
+            <li><strong>Si el precio es sucio o limpio.</strong> El sucio ya trae los intereses corridos; el limpio, no.</li>
+          </ul>
+          <p>Y mirá quién lo escribe: muchos informes los hace quien también cobra comisión cuando operás, y lo suelen aclarar en la letra chica del final. Eso no los invalida, pero es bueno saberlo. Una tabla describe precios; si algo va con tus planes es otra pregunta.</p>
+        </div>
+
         <h2 class="ap-parte" id="practica">Ponelo en práctica: el AL30</h2>
         <div class="ap-intro">
           <p>Todo lo anterior, aplicado a un bono real con los precios de hoy. Usamos el AL30 porque tiene de todo: cupón que sube por escalones, devolución en cuotas, ley argentina y un gemelo de ley de Nueva York, el GD30. Es un ejemplo para aprender, no una sugerencia de compra.</p>
@@ -585,7 +664,7 @@
   <script src="../js/esqueletos.js?v=2" defer></script>
   <script src="../js/bond-math.js?v=3"></script>
   <script src="../js/bonos-ar.js?v=1"></script>
-  <script src="../js/glosario.js?v=2"></script>
+  <script src="../js/glosario.js?v=3"></script>
   <script>
   (function () {
     const fmt = (n, d = 2) => (n == null || !isFinite(n)) ? '—' : Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
