@@ -840,27 +840,69 @@ async function energia(req, res) {
   }
 }
 
-// ?cambiario=1: balance cambiario del BCRA (dólares que entran y salen por el mercado de cambios), del portal de datos abiertos.
-// Algunas series del portal vienen vacías (cobros y pagos por separado, FMI total, variación de reservas): se usan los netos.
+// ?cambiario=1: balance cambiario del BCRA (dólares que entran y salen por el mercado de cambios).
+// Fuente: la API Indicadores Cambiarios del BCRA (salió en dic-2026 y trae un mes más que el portal). Sin codigoConcepto devuelve
+// todo en cero, así que cada mes se pide por cuenta: corriente (1013), financiera (3014) y capital (2003). Los meses publicados
+// quedan en Redis (hash cambios:mes) y los 3 últimos se vuelven a pedir por si el BCRA los corrige. Lo que todavía no esté en Redis
+// sale del portal datos.gob.ar, con los mismos datos salvo dos cosas: su cuenta financiera ya incluye la cuenta capital (acá se
+// suman las dos) y en jul-2024, ene-2025, jul-2025 y oct-2025 cuenta en la financiera intereses que la API pone en la corriente.
+// Comparados los 117 meses de ene-2017 a ago-2026: el resto coincide al centavo.
 const CAMBIARIO = {
-  bienes: '182.1_CUENTA_CORNES_0_M_39', servicios: '182.1_CUENTA_CORIOS_0_M_42', intereses: '182.1_CUENTA_CORSES_0_M_59',
-  utilidades: '182.1_C_CORR_INGTAS_0_M_57', secundario: '182.1_CUENTA_CORRIO_0_M_51', cuentaCorriente: '182.1_TOTAL_CUENRIA_0_M_32',
-  fae: '182.1_C_K_FINC_CINC_0_M_56', deuda: '182.1_C_K_FINC_CRED_0_M_52', directa: '182.1_C_K_FINANCTES_0_M_51', cartera: '182.1_C_K_FINC_CTES_0_M_50',
-  organismos: '182.1_C_K_FINC_CLAT_0_M_55', fmiIn: '182.1_C_CAP_FINAFMI_0_M_50', fmiOut: '182.1_C_CAP_FINAFMI_0_M_49', financiera: '182.1_TOTAL_CUENRIA_0_M_41',
+  bienes: ['182.1_CUENTA_CORNES_0_M_39', 1014], servicios: ['182.1_CUENTA_CORIOS_0_M_42', 1017], intereses: ['182.1_CUENTA_CORSES_0_M_59', 1021],
+  utilidades: ['182.1_C_CORR_INGTAS_0_M_57', 1024], secundario: ['182.1_CUENTA_CORRIO_0_M_51', 1027], cuentaCorriente: ['182.1_TOTAL_CUENRIA_0_M_32', 1013],
+  fae: ['182.1_C_K_FINC_CINC_0_M_56', 3030], deuda: ['182.1_C_K_FINC_CRED_0_M_52', 3021], directa: ['182.1_C_K_FINANCTES_0_M_51', 3015], cartera: ['182.1_C_K_FINC_CTES_0_M_50', 3018],
+  organismos: ['182.1_C_K_FINC_CLAT_0_M_55', 3027], fmiIn: ['182.1_C_CAP_FINAFMI_0_M_50', 3025], fmiOut: ['182.1_C_CAP_FINAFMI_0_M_49', 3026], financiera: ['182.1_TOTAL_CUENRIA_0_M_41', 3014, 2003],
 };
+const DESDE_CAMBIOS = '201701';
+async function mesCambios(p) {
+  const m = {};
+  await Promise.all([1013, 3014, 2003].map(async c => {
+    const r = await fetch('https://api.bcra.gob.ar/indicadorescambiarios/v1/balance?periodo=' + p + '&codigoConcepto=' + c, { headers: UA, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error('BCRA ' + r.status);
+    const rec = ns => (ns || []).forEach(n => { m[n.codigo] = n.monto; rec(n.hijos); });
+    rec((await r.json()).rubros);
+  }));
+  if (!(m[1015] > 0)) return null;   // un mes que todavía no se publicó viene en cero (los cobros de exportaciones nunca son cero)
+  return Object.fromEntries(Object.values(CAMBIARIO).flatMap(([, ...c]) => c).map(c => [c, Number((m[c] ?? 0).toFixed(4))]));
+}
+async function portalCambios() {
+  const ids = Object.values(CAMBIARIO).map(x => x[0]), grupos = [], col = {};
+  for (let i = 0; i < ids.length; i += 10) grupos.push(ids.slice(i, i + 10));
+  const rs = await Promise.all(grupos.map(g => fetch('https://apis.datos.gob.ar/series/api/series/?format=json&limit=1000&start_date=2017-01-01&ids=' + g.join(','), { signal: AbortSignal.timeout(15000) })
+    .then(r => { if (!r.ok) throw new Error('portal ' + r.status); return r.json(); })));
+  rs.forEach((r, n) => grupos[n].forEach((id, k) => { col[id] = Object.fromEntries(r.data.filter(f => Number.isFinite(f[k + 1])).map(f => [f[0].slice(0, 7).replace('-', ''), f[k + 1]])); }));
+  return Object.fromEntries(Object.entries(CAMBIARIO).map(([k, [id]]) => [k, col[id] || {}]));
+}
 async function cambiario(req, res) {
   try {
-    const ids = Object.values(CAMBIARIO), grupos = [];
-    for (let i = 0; i < ids.length; i += 10) grupos.push(ids.slice(i, i + 10));
-    const rs = await Promise.all(grupos.map(g => fetch('https://apis.datos.gob.ar/series/api/series/?format=json&limit=1000&start_date=2017-01-01&ids=' + g.join(','), { signal: AbortSignal.timeout(15000) })
-      .then(r => { if (!r.ok) throw new Error(); return r.json(); })));
-    const col = {};
-    rs.forEach((r, n) => grupos[n].forEach((id, k) => { col[id] = r.data.filter(f => Number.isFinite(f[k + 1])).map(f => [f[0].slice(0, 7), Number(f[k + 1].toFixed(1))]); }));
-    const series = Object.fromEntries(Object.entries(CAMBIARIO).map(([k, id]) => [k, col[id] || []]));
+    const guardado = {}, g = await redis(['HGETALL', 'cambios:mes']).catch(() => null);
+    if (Array.isArray(g)) for (let i = 0; i + 1 < g.length; i += 2) { try { guardado[g[i]] = JSON.parse(g[i + 1]); } catch {} }
+    // Todos los meses hasta el anterior al actual (el del mes en curso nunca está)
+    const ar = new Date(Date.now() - 3 * 3600e3), meses = [];
+    for (let y = +DESDE_CAMBIOS.slice(0, 4), m = 1; y * 100 + m < ar.getUTCFullYear() * 100 + ar.getUTCMonth() + 1; m === 12 ? (y++, m = 1) : m++) meses.push(y + String(m).padStart(2, '0'));
+    // Del más nuevo al más viejo: los que faltan y los 3 últimos guardados, de a 4 meses y hasta 36 por consulta (el resto, en las próximas)
+    const ult = Object.keys(guardado).sort().slice(-3), pedir = meses.filter(p => !guardado[p] || ult.includes(p)).reverse().slice(0, 36);
+    let fallo = false;
+    for (let i = 0; i < pedir.length && !fallo; i += 4) {
+      const lote = pedir.slice(i, i + 4), rs = await Promise.allSettled(lote.map(mesCambios));
+      for (const [k, r] of rs.entries()) {
+        if (r.status === 'rejected') { fallo = true; continue; }
+        if (r.value) { guardado[lote[k]] = r.value; await redis(['HSET', 'cambios:mes', lote[k], JSON.stringify(r.value)]).catch(() => {}); }
+      }
+    }
+    // El portal solo hace falta si quedan huecos antes del último mes que dio la API
+    const hasta = Object.keys(guardado).sort().at(-1) || '', huecos = meses.some(p => p <= hasta && !guardado[p]);
+    const portal = !hasta || huecos ? await portalCambios().catch(() => null) : null;
+    const series = Object.fromEntries(Object.entries(CAMBIARIO).map(([k, [, ...c]]) => [k, meses.map(p => {
+      const v = guardado[p] ? c.reduce((s, x) => s + (guardado[p][x] ?? 0), 0) : portal?.[k][p];
+      return Number.isFinite(v) ? [p.slice(0, 4) + '-' + p.slice(4), Number(v.toFixed(1))] : null;
+    }).filter(Boolean)]));
     if (series.cuentaCorriente.length < 24 || series.financiera.length < 24) throw new Error('pocos datos');
-    res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=604800');
-    return res.status(200).json({ fuente: 'BCRA, Balance cambiario, vía datos.gob.ar', series });
-  } catch {
+    // Mientras se completa lo guardado, o si la API falló, se vuelve a mirar en una hora
+    res.setHeader('Cache-Control', huecos || fallo ? 's-maxage=3600, stale-while-revalidate=604800' : 's-maxage=21600, stale-while-revalidate=604800');
+    return res.status(200).json({ fuente: portal ? 'BCRA, API Indicadores Cambiarios y datos.gob.ar' : 'BCRA, API Indicadores Cambiarios', series });
+  } catch (e) {
+    console.error('Balance cambiario: ' + (e && e.message));
     return res.status(502).json({ error: 'No se pudo leer el balance cambiario' });
   }
 }
