@@ -1357,13 +1357,16 @@ async function farmaIndec() {
   const ruta = (tema.match(/\/ftp\/cuadros\/economia\/sh_industria_farmaceutica_\d{4}\.xls/) || [])[0];
   if (!ruta) throw new Error('sin archivo');
   const f = ((leerXls(await bajar(INDEC + ruta)).find(h => /^cuadro 1$/i.test(h.nombre.trim())) || {}).filas || []).filter(Boolean);
-  if (!/Reventa local de importados/i.test(String((f.find(r => /Per[ií]odo/.test(String(r[0] ?? ''))) || [])[4] ?? ''))) throw new Error('formato');
+  // Las columnas se ubican por el título: en diciembre de 2026 el INDEC sacó una columna vacía y se corrieron todas
+  const col = re => f.slice(0, 8).map(r => Array.from(r, v => re.test(String(v ?? '').trim())).indexOf(true)).find(i => i >= 0) ?? -1;
+  const iImp = col(/^Reventa local de importados/i), iNac = col(/^Mercado interno$/i), iExpo = col(/^Exportaci[oó]n$/i);
+  if (iImp < 3 || iNac !== iImp + 2 || iExpo !== iImp + 3) throw new Error('formato');
   const out = { farmaNac: [], farmaExpo: [], farmaImp: [] }; let anio = null;
   for (const r of f) {
-    const a = Number(r[1]); if (a > 2000 && a < 2100) anio = a;
-    const q = String(r[2] ?? '').match(/^(\d)º trimestre/);
-    if (!anio || !q || ![4, 6, 7].every(i => Number.isFinite(r[i]))) continue;
-    const p = anio + 'Q' + q[1]; out.farmaNac.push([p, Math.round(r[6])]); out.farmaExpo.push([p, Math.round(r[7])]); out.farmaImp.push([p, Math.round(r[4])]);
+    const a = Number(r[iImp - 3]); if (a > 2000 && a < 2100) anio = a;
+    const q = String(r[iImp - 2] ?? '').match(/^(\d)º trimestre/);
+    if (!anio || !q || ![iImp, iNac, iExpo].every(i => Number.isFinite(r[i]))) continue;
+    const p = anio + 'Q' + q[1]; out.farmaNac.push([p, Math.round(r[iNac])]); out.farmaExpo.push([p, Math.round(r[iExpo])]); out.farmaImp.push([p, Math.round(r[iImp])]);
   }
   if (out.farmaNac.length < 20) throw new Error('formato');
   return out;
