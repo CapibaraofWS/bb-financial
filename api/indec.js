@@ -1311,17 +1311,12 @@ async function liderUtdt() {
   if (lider.length < 120) throw new Error('formato');
   return { lider, liderDifusion: difusion };
 }
-// Índice de Confianza en el Gobierno (escala de 0 a 5): una hoja hasta 2022 y otra desde 2023, con los meses en columnas.
-// Algunos meses vienen como fecha de Excel y otros como texto ("jul-26")
-const mesTexto = v => { const m = String(v ?? '').trim().toLowerCase().match(/^([a-z]{3})[a-z]*[-.\s]+(\d{2})$/), i = m ? MES_CORTO.indexOf(m[1] === 'set' ? 'sep' : m[1]) : -1;
-  return i < 0 ? null : '20' + m[2] + '-' + String(i + 1).padStart(2, '0'); };
-async function icgUtdt() {
-  const out = {};
-  for (const h of await planillaUtdt(28756)) {
-    const F = h.filas.filter(Boolean), fechas = F.find(r => r.filter(esFechaExcel).length > 6), icg = F.find(r => r.slice(0, 3).some(v => String(v ?? '').trim() === 'ICG'));
-    if (fechas && icg) fechas.forEach((v, i) => { const p = esFechaExcel(v) ? fechaExcel(v).slice(0, 7) : mesTexto(v); if (p && Number.isFinite(icg[i])) out[p] = Math.round(icg[i] * 100) / 100; });
-  }
-  const s = ordenar(out);
+// Índice de Confianza en el Gobierno de la UTDT (escala de 0 a 5), del portal de datos abiertos: el sitio de la UTDT
+// le pide una verificación de navegador a Vercel desde diciembre de 2026
+async function icgGob() {
+  const d = await csvGob('370/distribution/370.3/download/indice-confianza-gobierno-valores-mensuales.csv'), i = d.cab.indexOf('icg_nivel_general');
+  if (i < 1) throw new Error('formato');
+  const s = d.filas.filter(f => Number.isFinite(f[i])).map(f => [f[0], Math.round(f[i] * 100) / 100]);
   if (s.length < 120 || s.some(([, v]) => v < 0 || v > 5)) throw new Error('formato');
   return s;
 }
@@ -1373,7 +1368,7 @@ async function farmaIndec() {
 }
 async function otrasFuentes(req, res) {
   const fuentes = { patAutos: () => patentesPais('estadistica-de-tramites-de-automotores', 'Automotores'), patMotos: () => patentesPais('estadistica-de-tramites-de-motovehiculos', 'Motovehículos'),
-    demanda: demandaCammesa, escrituras: escriturasCaba, lider: liderUtdt, icg: icgUtdt, leche: lecheMagyp, etn: etnIndec, farma: farmaIndec };
+    demanda: demandaCammesa, escrituras: escriturasCaba, lider: liderUtdt, icg: icgGob, leche: lecheMagyp, etn: etnIndec, farma: farmaIndec };
   const claves = Object.keys(fuentes);
   const [rs, copia] = await Promise.all([Promise.allSettled(claves.map(k => fuentes[k]())), redis(['GET', 'indec:copia:otrasfuentes']).then(v => JSON.parse(v || 'null')).catch(() => null)]);
   const series = {}, mal = [];
